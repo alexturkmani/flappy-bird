@@ -24,7 +24,8 @@ A complete 3D take on Flappy Bird that runs in any modern browser. There is no b
 | --- | --- |
 | `js/config.js` | All tuning: modes, worlds, birds, power-ups, trophies |
 | `js/sim.js` | Game rules, fixed 120 Hz step, no rendering or DOM |
-| `js/models.js` | Every 3D model, built in code |
+| `js/bird.js` | The nine birds: sculpting, plumage and animation |
+| `js/models.js` | Scenery, coins and power-ups, built in code |
 | `js/stage.js` | Rendering, cameras, particles, world changes |
 | `js/ui.js` | Menus and HUD |
 | `js/audio.js` | Music and sound synthesis |

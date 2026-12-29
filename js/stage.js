@@ -319,17 +319,18 @@
         const goal = !sim.started ? 0 : sim.vy > 0 ? 0.42 : Math.max(-1.25, (sim.vy + 1.5) * 0.115);
         this.tilt = lerp(this.tilt, goal, ease(sim.vy > 0 ? 18 : 9, dt));
         u.body.rotation.set(0, 0, this.tilt);
-        u.animate(dt, this.time, this.power);
+        u.animate(dt, this.power, sim.started ? sim.vy : 0);
         if (u.def.trail && moving && Math.random() < dt * 34) this.burst(-0.5, y, 1, [u.def.trail[Math.floor(Math.random() * 3)]], { speed: 0.6, size: 0.11, life: 0.7, gravity: -0.6, spread: 0.18 });
       } else { // tumble towards the camera so the fall is never hidden inside a pipe
         const was = this.death; this.death += dt;
+        u.animate(dt, 0, sim.vy, true);
         const k = Math.min(1, this.death * 2.2), out = 1 - (1 - k) ** 2;
         if (sim.cause === 'pipe') b.position.set(-1 * out, y, 1.9 * out);
         if (!sim.landed || was === 0) { u.body.rotation.z = sim.cause === 'pipe' ? lerp(this.tilt, -2.4, k) : -1.2; u.body.rotation.x = 0.4 * k; }
         else u.body.rotation.z = lerp(u.body.rotation.z, -2.9, ease(12, dt));
       }
       this.birdSize = lerp(this.birdSize, sim.fx.tiny > 0 ? 0.62 : 1, ease(10, dt));
-      b.scale.setScalar(this.birdSize);
+      b.scale.setScalar(this.birdSize * 1.15); // drawn larger than its hit circle, so grazes forgive
       b.visible = !(sim.safe > 0 && sim.alive && Math.floor(this.time * 14) % 2);
       this.blob.position.x = b.position.x; this.blob.position.z = b.position.z;
       this.blob.scale.setScalar(this.birdSize * (1.25 - Math.min(0.75, y * 0.055))); this.blob.material.opacity = 0.85 - Math.min(0.55, y * 0.045);
@@ -392,7 +393,7 @@
       const a = this.gl.getClearAlpha(); this.gl.setPixelRatio(1); this.gl.setSize(size, size, false); this.gl.setClearColor('#ffffff', 1);
       for (const def of F3.BIRDS) {
         this.gl.setClearColor('#bfe9ee', 1);
-        const b = F3.makeBird(def); b.userData.body.rotation.z = 0.12; b.userData.animate(0, 0.35, 0); scene.add(b); this.gl.render(scene, cam); scene.remove(b); b.userData.dispose();
+        const b = F3.makeBird(def); b.userData.body.rotation.z = 0.12; b.userData.pose(0.5); scene.add(b); this.gl.render(scene, cam); scene.remove(b); b.userData.dispose();
         const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(this.canvas, 0, 0); out[def.id] = c.toDataURL('image/png');
       }
       this.gl.setClearColor('#000000', a); this.resize(true); return out;
