@@ -40,7 +40,7 @@ A complete 3D take on Flappy Bird that runs in any modern browser. There is no b
 
 ### Pictures
 
-Everything in `assets/` was made for this game: modelled in code and path-traced in Blender Cycles, or computed directly. Each file is a script holding one JPEG, because browsers do not let a page opened from disk use ordinary images in WebGL. A world is downloaded when it is first needed, so starting the game fetches about a third of the folder.
+Everything in `assets/` was made for this game: modelled in code and path-traced in Blender Cycles, or computed directly. Each file is a script holding one JPEG, because browsers do not let a page opened from disk use ordinary images in WebGL. A world is downloaded when it is first needed, so starting the game fetches a little under half of the folder (about 6 of 13 MB).
 
 ### Graphics levels
 
