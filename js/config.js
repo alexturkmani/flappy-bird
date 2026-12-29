@@ -29,32 +29,7 @@ F3.MODES = {
   },
 };
 
-F3.THEMES = {
-  meadow: {
-    name: 'Meadow', skyTop: '#2a9fd8', skyLow: '#c8f1ee', sun: '#fff3b8', ground: '#8ccf4d',
-    path: '#ded895', edge: '#73bf2e', pipe: '#63bd2a', lip: '#86dc3f', cloud: '#ffffff',
-    hemi: '#ffffff', hemiLow: '#b6d58a', hemiPower: 1.7, light: '#fff4d6', lightPower: 2.3,
-    stars: 0, mote: '#fffbd0', moteFall: 0.15, moteSize: 0.13, glow: 0,
-  },
-  canyon: {
-    name: 'Canyon', skyTop: '#e8653a', skyLow: '#ffd99a', sun: '#fff0b0', ground: '#e09a50',
-    path: '#f3cf8e', edge: '#c9632f', pipe: '#12958c', lip: '#25bdb0', cloud: '#ffe3c2',
-    hemi: '#ffe6c4', hemiLow: '#d98a4a', hemiPower: 1.6, light: '#ffd8a0', lightPower: 2.4,
-    stars: 0, mote: '#ffe0a0', moteFall: 0.4, moteSize: 0.11, glow: 0,
-  },
-  snow: {
-    name: 'Snow peaks', skyTop: '#4f9fd0', skyLow: '#e6f5fb', sun: '#ffffff', ground: '#eef7fb',
-    path: '#c4dde9', edge: '#8fbdd4', pipe: '#d63b3b', lip: '#fff4f0', cloud: '#ffffff',
-    hemi: '#ffffff', hemiLow: '#c2dbe8', hemiPower: 1.7, light: '#fff8ea', lightPower: 1.9,
-    stars: 0, mote: '#ffffff', moteFall: 1.6, moteSize: 0.2, glow: 0,
-  },
-  city: {
-    name: 'Night city', skyTop: '#07123a', skyLow: '#3f64a8', sun: '#f4f1d8', ground: '#2b4668',
-    path: '#5c7896', edge: '#f2b632', pipe: '#1f9fc4', lip: '#ff5b8a', cloud: '#7f9bd0',
-    hemi: '#a9c4ff', hemiLow: '#3a4a78', hemiPower: 1.5, light: '#cfe0ff', lightPower: 1.5,
-    stars: 1, mote: '#ffe27a', moteFall: -0.25, moteSize: 0.14, glow: 0.55,
-  },
-};
+F3.THEMES = { meadow: { name: 'Meadow' }, canyon: { name: 'Canyon' }, snow: { name: 'Snow peaks' }, city: { name: 'Night city' } };
 F3.THEME_ORDER = ['meadow', 'canyon', 'snow', 'city'];
 F3.JOURNEY_STEP = 15; // pipes between worlds in Journey
 

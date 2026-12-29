@@ -25,7 +25,7 @@
     const a = raw.settings || {}, b = s.settings;
     for (const k of ['music', 'sfx']) if (Number.isFinite(a[k])) b[k] = Math.min(1, Math.max(0, a[k]));
     b.camera = oneOf(a.camera, ['cine', 'side', 'chase'], b.camera);
-    b.quality = oneOf(a.quality, ['auto', 'high', 'low'], b.quality);
+    b.quality = oneOf(a.quality, ['auto', 'high', 'mid', 'low'], b.quality);
     for (const k of ['shake', 'fps', 'muted']) if (typeof a[k] === 'boolean') b[k] = a[k];
     return s;
   };

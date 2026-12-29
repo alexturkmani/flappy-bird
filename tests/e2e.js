@@ -7,7 +7,7 @@ const SAVE = o => `localStorage.getItem('flappy3d.v1')||localStorage.setItem('fl
 const LOW = { quality: 'low' };
 let browser;
 const open = async (w, h, init = SAVE({ settings: LOW }), errors = []) => {
-  const p = await browser.newPage({ viewport: { width: w, height: h } }); p.setDefaultTimeout(15000); p.errors = errors;
+  const p = await browser.newPage({ viewport: { width: w, height: h } }); p.setDefaultTimeout(45000); p.errors = errors;
   p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
   await p.addInitScript(init); await p.goto(URL); return p;
 };
@@ -18,6 +18,24 @@ const bot = p => p.evaluate(() => { // steers every simulation step, so slow ren
 });
 
 const GROUPS = {
+  async worlds() { // every landscape loads, is worn in flight, and a failed download does no harm
+    const p = await open(480, 300, SAVE({ world: 'journey', settings: LOW })); await state(p, 'menu'); const ignore = [];
+    for (const id of ['canyon', 'snow', 'city', 'meadow']) { await p.evaluate(id => F3.game.stage.setTheme(id), id); await p.waitForFunction(id => F3.game.stage.theme === id && F3.game.stage.fog === 0, id); }
+    await p.close();
+    const q = await open(480, 300, SAVE({ settings: LOW }), ignore); await state(q, 'menu');
+    await q.route('**/assets/pano_snow.js', r => r.abort()); await q.evaluate(() => F3.game.stage.setTheme('snow')); await q.waitForFunction(() => F3.game.stage.wanted === F3.game.stage.theme);
+    await q.unroute('**/assets/pano_snow.js'); await q.evaluate(() => F3.game.stage.setTheme('snow')); await q.waitForFunction(() => F3.game.stage.theme === 'snow'); await q.close();
+    const z = await browser.newPage(); await z.addInitScript(SAVE({ settings: LOW })); await z.route('**/assets/steel.js', r => r.abort()); await z.goto(URL); await z.waitForSelector('#error:not([hidden])', { timeout: 45000 }); await z.close();
+    return p;
+  },
+  async quality() { // each tier draws a frame that is neither black nor white
+    const p = await open(320, 200); await state(p, 'menu');
+    for (const q of ['high', 'mid', 'low']) {
+      const mean = await p.evaluate(q => { const g = F3.game, s = g.stage; F3.store.data.settings.quality = q; g.applySettings(); s.update(0.016, g.sim, 1, false); s.render(); const gl = s.gl.getContext(), a = new Uint8Array(4 * 64); let t = 0; for (let i = 0; i < 64; i++) { gl.readPixels(Math.floor((i % 8 + 0.5) / 8 * s.canvas.width), Math.floor((Math.floor(i / 8) + 0.5) / 8 * s.canvas.height), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); t += a[0] + a[1] + a[2]; } return t / 192; }, q);
+      assert.ok(mean > 30 && mean < 230, `${q} draws brightness ${mean}`);
+    }
+    return p;
+  },
   async flow() {
     const p = await open(640, 400); await state(p, 'menu');
     await p.keyboard.press('Enter'); await state(p, 'ready');            // Play has focus

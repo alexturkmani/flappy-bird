@@ -82,9 +82,8 @@
       $('hud-camera').onclick = e => { F3.game.nextCamera(); e.currentTarget.blur(); };
 
       $('mode-list').innerHTML = Object.entries(F3.MODES).map(([id, m]) => `<button value="${id}">${m.name}<small></small><p>${m.blurb}</p></button>`).join('');
-      const T = F3.THEMES, sky = t => `linear-gradient(${t.skyTop},${t.skyLow} 68%,${t.ground} 69%)`;
-      $('world-list').innerHTML = `<button value="journey"><i style="background:linear-gradient(90deg,${F3.THEME_ORDER.map((k, i) => `${T[k].skyTop} ${i * 25}% ${i * 25 + 25}%`).join()})"></i>Journey</button>`
-        + F3.THEME_ORDER.map(k => `<button value="${k}"><i style="background:${sky(T[k])}"></i>${T[k].name}</button>`).join('');
+      $('world-list').innerHTML = `<button value="journey"><i class="all">${F3.THEME_ORDER.map(k => `<b data-thumb="${k}"></b>`).join('')}</i>Journey</button>` + F3.THEME_ORDER.map(k => `<button value="${k}"><i data-thumb="${k}"></i>${F3.THEMES[k].name}</button>`).join('');
+      for (const e of document.querySelectorAll('[data-thumb]')) F3.assets.image('thumb_' + e.dataset.thumb).then(i => { e.style.backgroundImage = `url(${i.src})`; }).catch(() => {});
       const choose = (id, key, after) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; s()[key] = b.value; F3.store.save(); F3.audio.play('click'); FILL.modes(); after?.(b.value); });
       choose('mode-list', 'mode'); choose('world-list', 'world', () => F3.game.previewWorld());
 

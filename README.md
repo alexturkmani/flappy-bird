@@ -10,7 +10,8 @@ A complete 3D take on Flappy Bird that runs in any modern browser. There is no b
 - **Four worlds:** Meadow, Canyon, Snow peaks, Night city, plus Journey, which travels through them all
 - **Three cameras:** angled, side, and chase from behind the bird
 - **Nine birds** to unlock with coins, five power-ups, four medals, twelve trophies
-- Synthesised music and sound, saved progress, pause with countdown, settings, keyboard, touch and gamepad
+- Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows, lens blur and glow
+- Natural sound for each world and a quiet piano, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
 
 | Action | Input |
 | --- | --- |
@@ -24,15 +25,32 @@ A complete 3D take on Flappy Bird that runs in any modern browser. There is no b
 | --- | --- |
 | `js/config.js` | All tuning: modes, worlds, birds, power-ups, trophies |
 | `js/sim.js` | Game rules, fixed 120 Hz step, no rendering or DOM |
-| `js/bird.js` | The nine birds: sculpting, plumage and animation |
-| `js/models.js` | Scenery, coins and power-ups, built in code |
-| `js/stage.js` | Rendering, cameras, particles, world changes |
+| `js/assets.js` | Loads the textures in `assets/` and decodes their high dynamic range |
+| `js/world.js` | Panorama, ground, grass, trees, city; swapping one world for another |
+| `js/bird.js` | The nine birds: species, plumage laid feather by feather, animation |
+| `js/models.js` | Pipes, coins and power-ups |
+| `js/post.js` | The camera: lens blur, glow, tone curve, film grain |
+| `js/stage.js` | Puts it together: cameras, particles, quality levels |
 | `js/ui.js` | Menus and HUD |
-| `js/audio.js` | Music and sound synthesis |
+| `js/audio.js` | Ambience, music and sound synthesis |
 | `js/storage.js` | Saved progress, with repair of damaged data |
 | `js/main.js` | Game flow and input |
 
-`vendor/three.global.min.js` is Three.js 0.180.0 (MIT) bundled as a plain script, so the game also runs from `file://`. Fonts are Lilita One and Nunito (SIL OFL).
+`vendor/three.global.min.js` is Three.js 0.180.0 (MIT) bundled as a plain script, so the game also runs from `file://`. Fonts are Barlow and Barlow Condensed (SIL OFL).
+
+### Pictures
+
+Everything in `assets/` was made for this game: modelled in code and path-traced in Blender Cycles, or computed directly. Each file is a script holding one JPEG, because browsers do not let a page opened from disk use ordinary images in WebGL. A world is downloaded when it is first needed, so starting the game fetches about a third of the folder.
+
+### Graphics levels
+
+`Auto` starts on High on computers and Medium on touch screens, and steps down if the frame rate stays under 45.
+
+| Level | What it draws |
+| --- | --- |
+| High | Everything, up to 3.7 million pixels, 2048 px shadows |
+| Medium | No lens blur, less grass, 1024 px shadows |
+| Low | No camera effects or shadows, sparse grass |
 
 ## Tests
 

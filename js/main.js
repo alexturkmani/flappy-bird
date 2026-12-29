@@ -5,6 +5,8 @@
   let stage, sim, state = 'boot', save, run = null;
   let last = 0, bank = 0, wait = 0, count = 0, frozen = 0, frames = 0, frameTime = 0, slowChecks = 0, lost = false, dirty = 0;
 
+  /* Auto starts sharp on computers and lighter on phones, then steps down if frames come too slowly. */
+  const firstGuess = () => (matchMedia('(pointer:coarse)').matches ? 'mid' : 'high');
   const worldNow = () => (save.world === 'journey' ? F3.THEME_ORDER[Math.floor((sim?.passed || 0) / F3.JOURNEY_STEP) % 4] : save.world);
 
   const game = F3.game = {
@@ -70,7 +72,7 @@
         save.trophies.push(t.id); save.coins += t.pay; store.save(); ui.wallet(); audio.play('unlock'); ui.toast(`${t.name}: +${t.pay} coins`);
       }
     },
-    celebrate() { stage.burst(0.6, stage.birdY + 0.6, 60, ['#fcc42e', '#f0483e', '#4cc3ff', '#73bf2e', '#ffffff'], { speed: 6, size: 0.1, life: 1.8, gravity: 5, up: 3 }); },
+    celebrate() { stage.burst(0.4, stage.birdY + 0.5, 46, ['#ffb52e', '#ffd98a', '#fff1cf'], { speed: 5, size: 0.06, life: 1.8, gravity: 4, up: 2.5 }); },
 
     screenChanged(name) {
       if (!stage) return;
@@ -96,7 +98,7 @@
       const a = save.settings;
       audio.volume('music', a.music); audio.volume('sfx', a.sfx); audio.muted = a.muted; ui.muted(a.muted);
       stage.shakeOn = a.shake; ui.showFps(a.fps);
-      if (a.quality !== game.quality) { game.quality = a.quality; stage.setQuality(a.quality === 'low' ? 'low' : 'high'); slowChecks = 0; }
+      if (a.quality !== game.quality) { game.quality = a.quality; stage.setQuality(a.quality === 'auto' ? firstGuess() : a.quality); slowChecks = 0; }
       if (state !== 'menu' && state !== 'boot' && ui.top !== 'birds') stage.setView(a.camera, fromMenu && state === 'pause');
     },
   };
@@ -109,29 +111,29 @@
       save.stats.pipes++; if (run.score > save.best[run.mode]) save.best[run.mode] = run.score;
       ui.score(sim.score, true);
       if (e.centred && e.combo > 1) {
-        audio.play('perfect', e.combo); ui.note(`Perfect x${e.combo}`); stage.burst(0.2, stage.birdY, 10, ['#ffffff', '#fcc42e'], { speed: 4, size: 0.08, gravity: 2 });
+        audio.play('perfect', e.combo); ui.note(`Perfect x${e.combo}`); stage.burst(0.2, stage.birdY, 10, ['#fff1cf', '#ffb52e'], { speed: 4, size: 0.05, gravity: 2 });
         if (!run.zen && e.combo % 3 === 0) { sim.coins++; earn(1); }
       } else audio.play('score');
       if (save.world === 'journey' && sim.passed % F3.JOURNEY_STEP === 0) {
-        const id = worldNow(); run.worlds = Math.min(4, 1 + Math.floor(sim.passed / F3.JOURNEY_STEP)); stage.setTheme(id); ui.note(F3.THEMES[id].name);
+        const id = worldNow(); run.worlds = Math.min(4, 1 + Math.floor(sim.passed / F3.JOURNEY_STEP)); stage.setTheme(id); stage.preload(F3.THEME_ORDER[(F3.THEME_ORDER.indexOf(id) + 1) % 4]); ui.note(F3.THEMES[id].name);
       }
       game.trophies(); dirty = 1;
     },
-    coin(e) { audio.play('coin'); earn(1); stage.burst(e.x, e.y, 8, ['#ffcb2e', '#fff3c0'], { speed: 3.5, size: 0.08, life: 0.5, gravity: 3 }); game.trophies(); },
-    power(e) { audio.play('power'); const p = F3.POWERS[e.kind]; ui.note(p.name); stage.burst(e.x, e.y, 18, [p.color, '#ffffff'], { speed: 5, size: 0.11, gravity: 2 }); },
+    coin(e) { audio.play('coin'); earn(1); stage.burst(e.x, e.y, 9, ['#ffa92e', '#ffe0a0'], { speed: 3.2, size: 0.05, life: 0.5, gravity: 3 }); game.trophies(); },
+    power(e) { audio.play('power'); const p = F3.POWERS[e.kind]; ui.note(p.name); stage.burst(e.x, e.y, 18, [p.color, '#ffffff'], { speed: 4.5, size: 0.06, gravity: 2 }); },
     powerEnd() { audio.play('powerEnd'); },
     smash(e) { audio.play('smash'); stage.crashPipe(e.x); stage.shake(0.3); ui.note('Shield broken'); run.shieldUsed = true; game.trophies(); },
     bump(e) { audio.play('smash'); stage.crashPipe(e.x); stage.shake(0.18); ui.note('Streak reset'); ui.score(0); },
     bounce() {
-      audio.play('bounce'); stage.shake(0.12); stage.power = 1; stage.burst(0, 0.2, 10, ['#ffffff', '#ded895'], { speed: 3, size: 0.13, life: 0.5 });
+      audio.play('bounce'); stage.shake(0.12); stage.power = 1; stage.puff(0, 0);
       if (run.zen) { ui.score(0); if (+sim.score === 0) ui.note('Boing'); } else if (sim.shieldUsed && !run.shieldUsed) { run.shieldUsed = true; ui.note('Shield broken'); game.trophies(); }
     },
     hit(e) {
       audio.play('hit'); state = 'dying'; wait = 0; frozen = 0.07; stage.shake(0.45); if (save.settings.shake) ui.flash();
-      const d = stage.bird.userData.def; stage.burst(0, stage.birdY, 26, [d.body, d.wing, '#ffffff'], { speed: 6, size: 0.12, life: 1, gravity: 6, z: 0.6 });
+      const d = stage.bird.userData.def; stage.burst(0, stage.birdY, 24, [d.body, d.wing, d.belly], { kind: 'feather', speed: 6, size: 0.24, life: 3, gravity: 2.6, z: 0.6 });
       if (e.cause === 'pipe') audio.play('fall'); store.save();
     },
-    land() { if (sim.cause === 'pipe') audio.play('land'); stage.shake(0.2); stage.burst(-0.6, 0.15, 14, ['#ffffff', '#ded895'], { speed: 3.5, size: 0.14, life: 0.6, z: 1, up: 1 }); wait = 0.55; },
+    land() { if (sim.cause === 'pipe') audio.play('land'); stage.shake(0.2); stage.puff(-0.6, 1); wait = 0.55; },
   };
   const earn = n => { save.coins += n; save.stats.coins += n; run.coins = sim.coins; ui.coins(sim.coins); dirty = 1; };
 
@@ -159,13 +161,13 @@
     if (state === 'dying' && sim.landed && (wait -= dt) <= 0) game.finish();
     const shop = ui.top === 'birds' && !sim.alive; // let a crashed bird stand up while you browse
     stage.update(still ? 0 : dt, shop ? Object.assign(game.rest ??= new F3.Sim('zen'), { y: 3, prevY: 3, dist: sim.dist, prevDist: sim.dist }) : sim, Math.min(1, bank / STEP), state === 'play');
-    stage.render();
+    stage.render(); audio.world(stage.theme);
 
     frames++; frameTime += real;
     if (frameTime >= 1) {
       const fps = Math.round(frames / frameTime); ui.fps(fps); frames = frameTime = 0;
       if (dirty) { dirty = 0; store.save(); }
-      if (save.settings.quality === 'auto' && stage.quality === 'high' && !still && document.hasFocus()) { slowChecks = fps < 42 ? slowChecks + 1 : 0; if (slowChecks >= 3) stage.setQuality('low'); }
+      if (save.settings.quality === 'auto' && stage.quality !== 'low' && !still && document.hasFocus()) { slowChecks = fps < 45 ? slowChecks + 1 : 0; if (slowChecks >= 2) { slowChecks = 0; stage.setQuality(stage.quality === 'high' ? 'mid' : 'low'); } }
     }
   };
 
@@ -196,7 +198,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'play' || state === 'countdown')) game.pause(); audio.sleep(document.hidden); if (document.hidden) store.save(); });
     addEventListener('pagehide', () => store.save());
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (state === 'play' || state === 'countdown') game.pause(); });
-    canvas.addEventListener('webglcontextrestored', () => { lost = false; stage.setQuality(stage.quality); });
+    canvas.addEventListener('webglcontextrestored', () => { lost = false; stage.restore(); });
   };
 
   let held = {};
@@ -215,11 +217,17 @@
   /* ---- Start ---- */
   const boot = async () => {
     save = store.load();
-    try { stage = new F3.Stage(document.getElementById('game')); }
+    const says = document.getElementById('boot-text'), bar = document.getElementById('boot-bar'), breathe = () => new Promise(r => setTimeout(r, 0)), first = worldNow();
+    try { stage = new F3.Stage(document.getElementById('game'), save.settings.quality); }
     catch (e) { console.warn(e); ui.error('3D is switched off', 'This game needs WebGL. Turn on hardware acceleration in your browser settings, or try another browser.'); return; }
-    ui.portraits = stage.portraits();
+    const files = ['steel', 'steel_n', 'feather', 'coin_n', ...F3.worldFiles(first)]; let got = 0;
+    const tick = () => { bar.style.transform = `scaleX(${++got / (files.length + F3.BIRDS.length)})`; };
+    try { await Promise.all([F3.assets.all(files.slice(0, 4), tick), stage.world.load(first, tick)]); }
+    catch (e) { console.warn(e.message); ui.error('The landscape did not arrive', 'Some of the pictures could not be downloaded. Check your connection and try again.'); return; }
+    says.textContent = 'Preening feathers'; await breathe();
+    F3.useMaps(); stage.build(first, save.bird); game.applySettings(); ui.portraits = await stage.portraits(() => { tick(); return breathe(); });
     ui.init(); inputs();
-    sim = new F3.Sim('zen'); stage.setTheme(worldNow(), true); stage.setBird(save.bird); stage.setView('menu', true); game.applySettings();
+    sim = new F3.Sim('zen'); stage.setView('menu', true); game.applySettings();
     await Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1200))]);
     document.getElementById('boot').hidden = true;
     audio.music(true); game.menu();
