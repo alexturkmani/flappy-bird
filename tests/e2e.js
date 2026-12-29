@@ -1,0 +1,95 @@
+/* node tests/e2e.js [group]   Drives the real page in Chromium. Needs the playwright package. */
+const { chromium } = require('playwright'), assert = require('node:assert'), path = require('node:path'), http = require('node:http'), fs = require('node:fs');
+const ROOT = path.resolve(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2' };
+const server = http.createServer((q, r) => fs.readFile(path.join(ROOT, path.normalize(q.url === '/' ? '/index.html' : q.url)), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TYPES[path.extname(q.url)] || 'text/html' }); r.end(d); }));
+let URL;
+const SAVE = o => `localStorage.getItem('flappy3d.v1')||localStorage.setItem('flappy3d.v1',${JSON.stringify(JSON.stringify(o))})`;
+const LOW = { quality: 'low' };
+let browser;
+const open = async (w, h, init = SAVE({ settings: LOW }), errors = []) => {
+  const p = await browser.newPage({ viewport: { width: w, height: h } }); p.setDefaultTimeout(15000); p.errors = errors;
+  p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  await p.addInitScript(init); await p.goto(URL); return p;
+};
+const state = (p, s) => p.waitForFunction(x => F3.game.state === x, s);
+const bot = p => p.evaluate(() => { // steers every simulation step, so slow rendering cannot make it miss
+  const s = F3.game.sim, step = s.step;
+  s.step = dt => { const q = s.pipes.find(x => !x.broken && x.x + 1.4 > s.dist); if (q && s.y < q.c - q.gap / 2 + 0.87 && s.vy < 2) F3.game.flap(); step.call(s, dt); };
+});
+
+const GROUPS = {
+  async flow() {
+    const p = await open(640, 400); await state(p, 'menu');
+    await p.keyboard.press('Enter'); await state(p, 'ready');            // Play has focus
+    await p.keyboard.press('Space'); await state(p, 'play'); await bot(p);
+    await p.waitForFunction(() => F3.game.sim.score >= 3, null, { timeout: 40000 });
+    assert.equal(await p.textContent('#hud-score'), String(await p.evaluate(() => F3.game.sim.score)));
+    await p.keyboard.press('Escape'); await state(p, 'pause');
+    const d = await p.evaluate(() => F3.game.sim.dist); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => F3.game.sim.dist), d, 'time passed while paused');
+    await p.click('#pause [data-open=settings]'); await p.click('#set-camera [value=chase]'); await p.keyboard.press('Escape');
+    assert.ok(await p.isVisible('#pause')); await p.click('[data-act=resume]'); await state(p, 'countdown'); await state(p, 'play');
+    await p.evaluate(() => { delete F3.game.sim.step; }); await state(p, 'over');
+    const best = await p.evaluate(() => F3.store.data.best.classic); assert.ok(best >= 3);
+    assert.equal(await p.textContent('#over-best'), String(best)); assert.equal(await p.textContent('#over-title'), 'New best!');
+    await p.click('#over [data-open=birds]'); await p.waitForTimeout(300); await p.click('#birds [data-act=back]'); assert.ok(await p.isVisible('#over'));
+    await p.keyboard.press('KeyR'); await state(p, 'ready'); await p.mouse.click(300, 250); await state(p, 'play');
+    await p.evaluate(() => dispatchEvent(new Event('blur'))); await state(p, 'pause');
+    await p.click('#pause [data-act=menu]'); await state(p, 'menu');
+    await p.reload(); await state(p, 'menu'); assert.equal(await p.evaluate(() => F3.store.data.best.classic), best, 'best score lost on reload');
+    return p;
+  },
+  async shop() {
+    const p = await open(640, 400, SAVE({ coins: 60, settings: LOW })); await state(p, 'menu');
+    await p.click('#menu [data-open=birds]'); await p.click('#bird-list [value=midas]'); assert.ok(await p.isDisabled('#bird-pick'));
+    await p.click('#bird-list [value=azure]'); await p.click('#bird-pick');
+    assert.deepEqual(await p.evaluate(() => [F3.store.data.coins, F3.store.data.bird, F3.store.data.owned.length]), [10, 'azure', 2]);
+    await p.click('#bird-list [value=ruby]'); await p.click('#birds [data-act=back]');
+    assert.equal(await p.evaluate(() => F3.game.stage.bird.userData.def.id), 'azure', 'a preview must not stick');
+    await p.click('#menu [data-act=sound]'); await p.reload(); await state(p, 'menu');
+    assert.deepEqual(await p.evaluate(() => [F3.store.data.bird, F3.audio.muted]), ['azure', true]);
+    await p.click('#menu [data-open=settings]'); await p.click('#set-reset'); await p.click('[data-act=erase]');
+    assert.deepEqual(await p.evaluate(() => [F3.store.data.coins, F3.store.data.owned.length]), [0, 1]);
+    return p;
+  },
+  async modes() {
+    const p = await open(480, 300); await state(p, 'menu');
+    for (const mode of ['adventure', 'expert', 'zen']) {
+      await p.evaluate(() => F3.game.menu()); await p.click('#menu [data-open=modes]'); await p.click(`#mode-list [value=${mode}]`); await p.click('#modes [data-act=play]');
+      await state(p, 'ready'); await p.keyboard.press('Space');
+      if (mode === 'adventure') await p.evaluate(() => { const s = F3.game.sim; Object.keys(F3.POWERS).forEach((k, i) => s.items.push({ type: k, x: s.dist + 1.5 + i * 0.3, y: s.y, gone: false })); });
+      if (mode === 'zen') { await p.waitForTimeout(2500); assert.equal(await p.evaluate(() => F3.game.state), 'play', 'zen ended'); }
+      else { if (mode === 'adventure') await p.waitForFunction(() => document.querySelectorAll('#hud-powers div').length >= 3); await state(p, 'over'); }
+    }
+    return p;
+  },
+  async layouts() {
+    const errors = [];
+    for (const [w, h] of [[360, 640], [844, 390], [568, 320], [720, 900], [1920, 1080]]) {
+      const p = await open(w, h, SAVE({ settings: LOW }), errors); await state(p, 'menu');
+      const check = async id => { await p.waitForTimeout(260); const bad = await p.evaluate(id => [...document.querySelectorAll(`#${id} button,#${id} h1,#${id} h2,#${id} .panel`)].filter(e => { if (!e.offsetParent || e.closest('.scroll')) return false; const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(e => id + ': ' + (e.textContent || '').trim().slice(0, 20)).concat([...document.querySelectorAll(`#${id} .scroll`)].filter(e => e.scrollWidth > e.clientWidth + 1).map(() => id + ' scrolls sideways')), id); assert.deepEqual(bad, [], `${w}x${h} ${bad}`); };
+      await check('menu');
+      for (const s of ['modes', 'birds', 'trophies', 'settings', 'help', 'pause', 'over', 'erase']) { await p.evaluate(s => F3.ui.open(s), s); await check(s); await p.evaluate(() => F3.ui.back()); }
+      await p.close();
+    }
+    return { errors };
+  },
+  async hostile() {
+    const noStore = await open(480, 300, `Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}})`); await state(noStore, 'menu'); await noStore.keyboard.press('Enter'); await state(noStore, 'ready');
+    const noGl = await open(480, 300, `HTMLCanvasElement.prototype.getContext=()=>null`); await noGl.waitForSelector('#error:not([hidden])');
+    const p = await open(480, 300); await state(p, 'menu');
+    await p.evaluate(async () => { const x = F3.game.stage.gl.getContext().getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise(r => setTimeout(r, 200)); x.restoreContext(); });
+    await p.waitForTimeout(600); await p.keyboard.press('Enter'); await state(p, 'ready');
+    return { errors: [...noStore.errors, ...p.errors] };
+  },
+};
+(async () => {
+  await new Promise(r => server.listen(0, r)); URL = `http://localhost:${server.address().port}/`;
+  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  let failed = 0;
+  for (const [name, run] of Object.entries(GROUPS)) {
+    if (process.argv[2] && process.argv[2] !== name) continue;
+    try { const { errors } = await run(); assert.deepEqual(errors, []); console.log('ok  ', name); } catch (e) { failed = 1; console.log('FAIL', name, e.stack); }
+  }
+  await browser.close(); process.exit(failed);
+})();
