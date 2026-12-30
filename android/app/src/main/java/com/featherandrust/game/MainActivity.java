@@ -22,6 +22,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends ComponentActivity {
     private static final String HOST = WebViewAssetLoader.DEFAULT_DOMAIN;
     private static final String HOME = "https://" + HOST + "/assets/www/index.html";
+    private static int restarts;
     private WebView web;
 
     @Override
@@ -61,7 +62,8 @@ public class MainActivity extends ComponentActivity {
 
             @Override
             public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-                recreate(); // the system reclaimed the page; progress is already saved
+                // Usually the system reclaimed the page: start it again, progress is saved. If it keeps dying, stop trying.
+                if (++restarts > 3) finish(); else recreate();
                 return true;
             }
         });
