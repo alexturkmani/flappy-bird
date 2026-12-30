@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+/* The game itself is the web page one folder up. It is copied in at build time, so there is only one copy to edit. */
+def www = layout.buildDirectory.dir('www')
+def copyGame = tasks.register('copyGame', Sync) {
+    from(rootDir.parentFile) { include 'index.html', 'css/**', 'fonts/**', 'js/**', 'assets/**', 'vendor/**' }
+    into www.map { it.dir('www') }
+}
+
+def keys = new Properties()
+def keyFile = rootProject.file('keystore.properties')
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'com.featherandrust.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.featherandrust.game' // permanent once uploaded to Google Play
+        minSdk 26
+        targetSdk 36
+        versionCode 3      // raise by one for every upload
+        versionName '1.1.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile rootProject.file(keys.storeFile)
+            storePassword keys.storePassword
+            keyAlias keys.keyAlias
+            keyPassword keys.keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keyFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir www
+}
+tasks.named('preBuild') { dependsOn copyGame }
+tasks.configureEach { if (name.contains('Lint') || name.startsWith('lint')) dependsOn copyGame }
+
+dependencies {
+    implementation 'androidx.activity:activity:1.11.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+}

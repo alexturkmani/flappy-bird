@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feather &amp; Rust</title>
+<meta name="claude:search" content="Feather &amp; Rust, a one-button 3D arcade game. Tap, click or press Space to fly a lifelike bird through rusting steel pipes. Has four modes, four worlds, nine unlockable birds that each fly differently, coins, power-ups, trophies, three camera views and natural sound. Photographic look with path-traced landscapes, lens blur, and a 16-bit console interface with solid blue windows, bevelled buttons and pixel lettering.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c2560">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 14 14' shape-rendering='crispEdges'%3E%3Cpath fill='%231c2560' d='M-1-1h14v14h-14z'/%3E%3Cpath fill='%235a3206' d='M5 1h4v1h-4zM3 2h2v1h-2zM9 2h1v1h-1zM2 3h1v1h-1zM10 3h1v1h-1zM0 4h3v1h-3zM10 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM9 7h2v1h-2zM2 8h2v1h-2zM9 8h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM4 10h4v1h-4z'/%3E%3Cpath fill='%23ffcb2e' d='M5 2h4v1h-4zM3 3h5v1h-5zM3 4h5v1h-5zM1 5h2v1h-2zM4 5h5v1h-5zM1 6h3v1h-3zM5 6h3v1h-3zM2 7h2v1h-2zM5 7h4v1h-4zM4 8h5v1h-5z'/%3E%3Cpath fill='%23ffffff' d='M8 3h1v1h-1zM8 4h2v1h-2z'/%3E%3Cpath fill='%230a0d24' d='M9 3h1v1h-1z'/%3E%3Cpath fill='%23f0642c' d='M9 5h3v1h-3zM8 6h3v1h-3z'/%3E%3Cpath fill='%23d98a12' d='M4 9h4v1h-4z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-coin" viewBox="0 0 12 12"><path fill="#5a3206" d="M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h1v1h-1zM5 7h2v1h-2zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h2v1h-2zM11 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM9 10h1v1h-1zM3 11h6v1h-6z"/><path fill="#ffcb2e" d="M3 1h6v1h-6zM2 2h1v1h-1zM4 2h6v1h-6zM1 3h1v1h-1zM3 3h2v1h-2zM7 3h4v1h-4zM1 4h4v1h-4zM7 4h4v1h-4zM1 5h4v1h-4zM7 5h4v1h-4zM1 6h4v1h-4zM7 6h4v1h-4zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h3v1h-3zM2 9h6v1h-6zM3 10h4v1h-4z"/><path fill="#ffffff" d="M3 2h1v1h-1zM2 3h1v1h-1z"/><path fill="#d98a12" d="M10 8h1v1h-1zM8 9h2v1h-2zM7 10h2v1h-2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 12 12"><path fill="currentColor" d="M2 1h3v1h-3zM7 1h3v1h-3zM2 2h3v1h-3zM7 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM2 4h3v1h-3zM7 4h3v1h-3zM2 5h3v1h-3zM7 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h3v1h-3zM7 9h3v1h-3zM2 10h3v1h-3zM7 10h3v1h-3z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 12 12"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM10 1h1v1h-1zM2 2h3v1h-3zM7 2h1v1h-1zM11 2h1v1h-1zM0 3h5v1h-5zM8 3h1v1h-1zM11 3h1v1h-1zM0 4h5v1h-5zM8 4h1v1h-1zM11 4h1v1h-1zM0 5h5v1h-5zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h5v1h-5zM8 6h1v1h-1zM11 6h1v1h-1zM0 7h5v1h-5zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h5v1h-5zM8 8h1v1h-1zM11 8h1v1h-1zM2 9h3v1h-3zM7 9h1v1h-1zM11 9h1v1h-1zM3 10h2v1h-2zM10 10h1v1h-1zM4 11h1v1h-1z"/></symbol>
+  <symbol id="i-silent" viewBox="0 0 12 12"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM0 3h5v1h-5zM6 3h1v1h-1zM10 3h1v1h-1zM0 4h5v1h-5zM6 4h2v1h-2zM9 4h2v1h-2zM0 5h5v1h-5zM7 5h3v1h-3zM0 6h5v1h-5zM7 6h3v1h-3zM0 7h5v1h-5zM6 7h2v1h-2zM9 7h2v1h-2zM0 8h5v1h-5zM6 8h1v1h-1zM10 8h1v1h-1zM2 9h3v1h-3zM3 10h2v1h-2zM4 11h1v1h-1z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 12 12"><path fill="currentColor" d="M1 2h7v1h-7zM11 2h1v1h-1zM1 3h7v1h-7zM10 3h2v1h-2zM1 4h2v1h-2zM6 4h2v1h-2zM9 4h3v1h-3zM1 5h2v1h-2zM6 5h6v1h-6zM1 6h2v1h-2zM6 6h6v1h-6zM1 7h2v1h-2zM6 7h2v1h-2zM9 7h3v1h-3zM1 8h7v1h-7zM10 8h2v1h-2zM1 9h7v1h-7zM11 9h1v1h-1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 12 12"><path fill="currentColor" d="M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h4v1h-4zM1 9h10v1h-10zM1 10h10v1h-10z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 12 12"><path fill="currentColor" d="M2 0h8v1h-8zM0 1h12v1h-12zM0 2h1v1h-1zM2 2h8v1h-8zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h8v1h-8zM11 3h1v1h-1zM1 4h10v1h-10zM2 5h8v1h-8zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2zM5 9h2v1h-2zM3 10h6v1h-6zM2 11h8v1h-8z"/></symbol>
+</svg>
+
+<canvas id="game" aria-label="Feather &amp; Rust game view"></canvas>
+<div id="flash" aria-hidden="true"></div>
+
+<section id="hud" hidden>
+  <div class="bar">
+    <span class="coins" title="Coins this flight"><svg><use href="#i-coin"/></svg><b id="hud-coins">0</b></span>
+    <span class="tools">
+      <button id="hud-camera" class="round" tabindex="-1" aria-label="Change camera"><svg><use href="#i-camera"/></svg></button>
+      <button id="hud-sound" class="round sound" tabindex="-1" aria-label="Sound on or off"><svg class="on"><use href="#i-sound"/></svg><svg class="off"><use href="#i-silent"/></svg></button>
+      <button id="hud-pause" class="round" tabindex="-1" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    </span>
+  </div>
+  <div id="hud-score">0</div>
+  <div id="hud-note" role="status"></div>
+  <div id="hud-powers"></div>
+  <div id="hud-ready"><strong>Get ready</strong><span id="ready-how"></span></div>
+  <div id="hud-count" aria-hidden="true"></div>
+</section>
+
+<section class="screen" id="boot"><div class="boot"><h1>Feather <span>&amp; Rust</span></h1><p id="boot-text">Loading the landscape</p><div class="load"><i id="boot-bar"></i></div></div></section>
+
+<section class="screen" id="menu" hidden>
+  <div class="menu-top">
+    <span class="coins"><svg><use href="#i-coin"/></svg><b data-coins>0</b></span>
+    <button class="round sound" data-act="sound" aria-label="Sound on or off"><svg class="on"><use href="#i-sound"/></svg><svg class="off"><use href="#i-silent"/></svg></button>
+  </div>
+  <div class="menu-main">
+    <h1>Feather <span>&amp; Rust</span></h1>
+    <nav>
+      <button class="pipe big" data-act="play" data-focus>Play</button>
+      <button class="mode" data-open="modes"><span id="menu-mode"></span><small id="menu-best"></small><i>Change</i></button>
+      <button class="sand" data-open="birds">Birds</button>
+      <button class="sand" data-open="trophies">Trophies</button>
+      <button class="sand" data-open="settings">Settings</button>
+      <button class="sand" data-open="help">How to play</button>
+    </nav>
+  </div>
+</section>
+
+<section class="screen sheet" id="modes" role="dialog" aria-label="Choose a flight" hidden>
+  <div class="panel wide">
+    <h2>Choose a flight</h2>
+    <div class="scroll">
+      <div id="mode-list" class="modes" role="group" aria-label="Mode"></div>
+      <h3>World</h3>
+      <div id="world-list" class="worlds" role="group" aria-label="World"></div>
+    </div>
+    <footer><button class="sand" data-act="back">Back</button><button class="pipe" data-act="play" data-focus>Fly</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet side" id="birds" role="dialog" aria-label="Birds" hidden>
+  <div class="panel">
+    <header><h2>Birds</h2><span class="coins"><svg><use href="#i-coin"/></svg><b data-coins>0</b></span></header>
+    <div class="scroll"><div id="bird-list" class="birds"></div></div>
+    <p id="bird-info" aria-live="polite"></p>
+    <footer><button class="sand" data-act="back">Back</button><button class="pipe" id="bird-pick" data-focus>Select</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="trophies" role="dialog" aria-label="Trophies" hidden>
+  <div class="panel wide">
+    <h2>Trophies</h2>
+    <div class="scroll"><div id="trophy-list" class="trophies"></div><h3>Flight log</h3><dl id="stats"></dl></div>
+    <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="settings" role="dialog" aria-label="Settings" hidden>
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="scroll">
+      <label class="row"><span>Music</span><input type="range" id="set-music" min="0" max="100" step="5"></label>
+      <label class="row"><span>Sound effects</span><input type="range" id="set-sfx" min="0" max="100" step="5"></label>
+      <div class="row"><span id="l-cam">Camera</span><div class="seg" id="set-camera" role="group" aria-labelledby="l-cam"><button value="cine">Angled</button><button value="side">Side</button><button value="chase">Chase</button></div></div>
+      <div class="row"><span id="l-q">Graphics</span><div class="seg" id="set-quality" role="group" aria-labelledby="l-q"><button value="auto">Auto</button><button value="high">High</button><button value="mid">Medium</button><button value="low">Low</button></div></div>
+      <label class="row"><span>Camera movement and flash</span><input type="checkbox" id="set-shake"></label>
+      <label class="row"><span>Show frame rate</span><input type="checkbox" id="set-fps"></label>
+      <div class="row web-only"><span>Full screen</span><button class="sand small" data-act="fullscreen">Toggle</button></div>
+      <div class="row"><span>Progress on this device</span><button class="sand small" id="set-reset">Erase</button></div>
+      <div class="row"><span>Privacy and credits</span><button class="sand small" data-open="about">Read</button></div>
+    </div>
+    <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="about" role="dialog" aria-label="Privacy and credits" hidden>
+  <div class="panel wide">
+    <h2>Privacy</h2>
+    <div class="scroll">
+      <p>Feather &amp; Rust collects no personal data. It has no accounts, no ads, no purchases, no tracking, and sends us nothing.</p>
+      <p>Your coins, birds, scores and settings are saved only on this device. If your device backs up its apps, that backup may include them. To delete them, use Erase in Settings or remove the game.</p>
+      <h3>Credits</h3>
+      <p>3D drawing uses Three.js, copyright 2010 to 2025 three.js authors, under the MIT licence.</p>
+      <p>Lettering is Press Start 2P, copyright 2012 The Press Start 2P Project Authors, and Jersey 15, copyright 2023 The Soft Type Project Authors, both under the SIL Open Font License 1.1.</p>
+    </div>
+    <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="help" role="dialog" aria-label="How to play" hidden>
+  <div class="panel wide">
+    <h2>How to play</h2>
+    <div class="scroll">
+      <p>Tap to flap, let go to fall. Slip through each gap without touching a pipe or the ground. Pass dead centre to build a “perfect” streak that pays extra coins.</p>
+      <p>Each bird flies its own way. The owl glides and the falcon dives while you hold the button down. Look in Birds to see how each one handles.</p>
+      <h3>Controls</h3>
+      <dl class="keys">
+        <div><dt>Flap</dt><dd>Tap, click, <kbd>Space</kbd> <kbd>W</kbd> <kbd>Up</kbd> or gamepad A</dd></div>
+        <div><dt>Glide, dive</dt><dd>Hold the same button, with the owl or the falcon</dd></div>
+        <div><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
+        <div><dt>Camera</dt><dd><kbd>C</kbd></dd></div>
+        <div><dt>Restart</dt><dd><kbd>R</kbd></dd></div>
+        <div><dt>Sound</dt><dd><kbd>M</kbd></dd></div>
+      </dl>
+      <h3>Power-ups, in Adventure</h3>
+      <dl class="keys" id="help-powers"></dl>
+      <h3>Medals</h3>
+      <div class="medal-row" id="help-medals"></div>
+    </div>
+    <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="pause" role="dialog" aria-label="Paused" hidden>
+  <div class="panel slim">
+    <h2>Paused</h2>
+    <button class="pipe" data-act="resume" data-focus>Resume</button>
+    <button class="sand" data-act="restart">Restart</button>
+    <button class="sand" data-open="settings">Settings</button>
+    <button class="sand" data-act="menu">Main menu</button>
+  </div>
+</section>
+
+<section class="screen sheet" id="over" role="dialog" aria-label="Flight over" hidden>
+  <div class="panel over">
+    <h2 id="over-title">Game over</h2>
+    <div class="result">
+      <div class="medal" id="over-medal"></div>
+      <dl><div><dt id="over-score-label">Score</dt><dd id="over-score">0</dd></div><div><dt>Best</dt><dd id="over-best">0</dd></div></dl>
+    </div>
+    <p id="over-info"></p>
+    <button class="pipe" data-act="restart" data-focus>Fly again</button>
+    <div class="pair"><button class="sand" data-open="birds">Birds</button><button class="sand" data-act="menu">Main menu</button></div>
+  </div>
+</section>
+
+<section class="screen sheet" id="erase" role="alertdialog" aria-label="Erase progress" hidden>
+  <div class="panel slim">
+    <h2>Erase progress?</h2>
+    <p>Coins, birds, best scores and trophies on this device will be gone for good.</p>
+    <button class="sand" data-act="back" data-focus>Keep my progress</button>
+    <button class="danger" data-act="erase">Erase everything</button>
+  </div>
+</section>
+
+<section class="screen sheet" id="error" role="alertdialog" aria-label="Problem" hidden>
+  <div class="panel slim"><h2 id="error-title">Cannot start</h2><p id="error-text"></p><button class="pipe" data-act="reload" data-focus>Try again</button></div>
+</section>
+
+<div id="toasts" role="status"></div>
+<output id="fps" hidden></output>
+<noscript><p style="position:fixed;inset:auto 0 40%;text-align:center">This game needs JavaScript.</p></noscript>
+
+<script src="vendor/three.global.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/assets.js"></script>
+<script src="assets/light.js"></script>
+<script src="js/world.js"></script>
+<script src="js/models.js"></script>
+<script src="js/bird.js"></script>
+<script src="js/post.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
