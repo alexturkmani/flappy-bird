@@ -74,8 +74,8 @@
       document.addEventListener('click', e => {
         const b = e.target.closest('button'); if (!b) return;
         F3.audio.unlock();
-        if (b.dataset.open) { F3.audio.play('click'); ui.open(b.dataset.open); }
-        else if (b.dataset.act) { if (F3.game.act(b.dataset.act) !== false) F3.audio.play('click'); }
+        if (b.dataset.open) { F3.audio.play('open'); ui.open(b.dataset.open); }
+        else if (b.dataset.act) { if (F3.game.act(b.dataset.act) !== false) { const say = { play: 'start', restart: 'start', menu: 'back', reload: '', back: '', resume: '', sound: '' }[b.dataset.act] ?? 'pick'; if (say) F3.audio.play(say); } }
       });
       $('hud-pause').onclick = () => F3.game.pause();
       $('hud-sound').onclick = e => { F3.game.act('sound'); e.currentTarget.blur(); };
@@ -84,7 +84,7 @@
       $('mode-list').innerHTML = Object.entries(F3.MODES).map(([id, m]) => `<button value="${id}">${m.name}<small></small><p>${m.blurb}</p></button>`).join('');
       $('world-list').innerHTML = `<button value="journey"><i class="all">${F3.THEME_ORDER.map(k => `<b data-thumb="${k}"></b>`).join('')}</i>Journey</button>` + F3.THEME_ORDER.map(k => `<button value="${k}"><i data-thumb="${k}"></i>${F3.THEMES[k].name}</button>`).join('');
       for (const e of document.querySelectorAll('[data-thumb]')) F3.assets.image('thumb_' + e.dataset.thumb).then(i => { e.style.backgroundImage = `url(${i.src})`; }).catch(() => {});
-      const choose = (id, key, after) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; s()[key] = b.value; F3.store.save(); F3.audio.play('click'); FILL.modes(); after?.(b.value); });
+      const choose = (id, key, after) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; s()[key] = b.value; F3.store.save(); F3.audio.play('pick'); FILL.modes(); after?.(b.value); });
       choose('mode-list', 'mode'); choose('world-list', 'world', () => F3.game.previewWorld());
 
       $('bird-list').innerHTML = F3.BIRDS.map(b => `<button value="${b.id}"><img alt="" src="${ui.portraits[b.id] || ''}">${b.name}<small></small></button>`).join('');
@@ -94,7 +94,7 @@
         if (!d.owned.includes(b.id)) {
           if (d.coins < b.cost) { F3.audio.play('deny'); return; }
           d.coins -= b.cost; d.owned.push(b.id); d.bird = b.id; F3.audio.play('unlock'); ui.toast(`${b.name} joined your flock`, 'i-coin'); F3.game.celebrate(); F3.game.trophies();
-        } else if (d.bird === b.id) { ui.back(); return; } else { d.bird = b.id; F3.audio.play('click'); }
+        } else if (d.bird === b.id) { F3.game.back(); return; } else { d.bird = b.id; F3.audio.play('pick'); }
         F3.store.save(); ui.wallet(); birds();
       };
 
@@ -102,9 +102,9 @@
         const v = e.target.value / 100; s().settings[k] = v; e.target.style.setProperty('--v', e.target.value + '%'); F3.audio.volume(k, v); F3.store.save();
       };
       $('set-sfx').onchange = () => F3.audio.play('coin');
-      for (const k of ['camera', 'quality']) $('set-' + k).onclick = e => { if (e.target.value) { s().settings[k] = e.target.value; F3.store.save(); F3.game.applySettings(true); FILL.settings(); } };
-      for (const k of ['shake', 'fps']) $('set-' + k).onchange = e => { s().settings[k] = e.target.checked; F3.store.save(); F3.game.applySettings(); };
-      $('set-reset').onclick = () => { F3.audio.play('click'); ui.open('erase'); };
+      for (const k of ['camera', 'quality']) $('set-' + k).onclick = e => { if (e.target.value) { s().settings[k] = e.target.value; F3.store.save(); F3.audio.play('pick'); F3.game.applySettings(true); FILL.settings(); } };
+      for (const k of ['shake', 'fps']) $('set-' + k).onchange = e => { s().settings[k] = e.target.checked; F3.audio.play('pick'); F3.store.save(); F3.game.applySettings(); };
+      $('set-reset').onclick = () => { F3.audio.play('open'); ui.open('erase'); };
 
       $('help-powers').innerHTML = Object.values(F3.POWERS).map(p => `<div><dt>${p.name}</dt><dd><i style="background:${p.color}"></i>${p.hint}${p.time ? `, ${p.time} s` : ''}</dd></div>`).join('');
       $('help-medals').innerHTML = [...F3.MEDALS].reverse().map(m => `<div><div class="medal ${m.id}">${m.min}</div>${m.name}</div>`).join('');
@@ -114,7 +114,7 @@
     moveFocus(dir) {
       const el = ui.top && $(ui.top); if (!el) return;
       const list = [...el.querySelectorAll('button:not(:disabled),input')].filter(e => e.offsetParent), i = list.indexOf(document.activeElement);
-      list[(i + dir + list.length) % list.length]?.focus();
+      list[(i + dir + list.length) % list.length]?.focus(); F3.audio.play('move');
     },
     trapTab(e) {
       const el = ui.top && $(ui.top); if (!el) return;

@@ -49,6 +49,26 @@ const GROUPS = {
     }
     return p;
   },
+  async smooth() { // the scene rests behind windows, and Auto quality settles correctly on pretend devices
+    const p = await open(640, 400, `${SAVE({})};addEventListener('DOMContentLoaded',()=>{F3.Stage.prototype.timeFrame=()=>5})`); await state(p, 'menu');
+    await p.evaluate(() => { const said = [], play = F3.audio.play; F3.audio.play = (n, x) => { said.push(n); play(n, x); }; window.said = said; window.drawn = 0; F3.game.stage.render = () => { drawn++; }; });
+    await p.click('#menu [data-open=settings]'); await p.waitForTimeout(1500); await p.evaluate(() => { drawn = 0; }); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => drawn), 0, 'drawing behind an open window');
+    await p.click('#settings [data-act=back]'); await p.waitForTimeout(400); assert.ok(await p.evaluate(() => drawn) > 0, 'the menu did not wake');
+    assert.deepEqual(await p.evaluate(() => said), ['open', 'back']);
+    /* Take over the clock. cost(quality, share) is how long the pretend device needs for one frame. */
+    const settle = cost => p.evaluate(async cost => {
+      const real = window.requestAnimationFrame, f = eval(cost), g = F3.game, a = F3.store.data.settings; let next; window.requestAnimationFrame = c => { next = c; return 0; };
+      await new Promise(r => real(() => real(r)));
+      a.quality = 'high'; g.applySettings(); a.quality = 'auto'; g.applySettings(); const first = [g.stage.quality, g.stage.share]; let now = performance.now() + 1000, ms = 0;
+      for (let i = 0; i < 900; i++) { ms = f(g.stage.quality, g.stage.share); now += ms; next(now); }
+      window.requestAnimationFrame = real; real(next); return { first, last: [g.stage.quality, g.stage.share], ms };
+    }, cost);
+    const capped = await settle('() => 33.3'); assert.deepEqual(capped.last, capped.first, 'a 30 Hz screen should keep its sharpness');
+    const fast = await settle('() => 8'); assert.deepEqual(fast.last, fast.first);
+    const weak = await settle('(q, s) => ({ high: 34, mid: 22, low: 14 })[q] * (0.3 + 0.7 * s)'); assert.ok(weak.ms < 18.5, `still slow: ${JSON.stringify(weak)}`);
+    return p;
+  },
   async flow() {
     const p = await open(640, 400); await state(p, 'menu');
     await p.keyboard.press('Enter'); await state(p, 'ready');            // Play has focus

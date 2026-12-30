@@ -4,10 +4,39 @@
   const ui = F3.ui, audio = F3.audio, store = F3.store;
   let stage, sim, state = 'boot', save, run = null;
   const pressed = new Set(); // whatever is holding the flap button down: pointer, keys, pad
-  let last = 0, bank = 0, wait = 0, count = 0, frozen = 0, frames = 0, frameTime = 0, slowChecks = 0, lost = false, dirty = 0;
+  let last = 0, bank = 0, wait = 0, count = 0, frozen = 0, frames = 0, frameTime = 0, awake = 0, lost = false, dirty = 0;
 
-  /* Auto starts sharp on computers and lighter on phones, then steps down if frames come too slowly. */
-  const firstGuess = () => (matchMedia('(pointer:coarse)').matches ? 'mid' : 'high');
+  /* Auto quality: a ladder of [level, share of the picture]. The first rung is chosen behind the loading screen by timing real frames. */
+  const LADDER = [['high', 1], ['high', 0.7], ['mid', 1], ['mid', 0.65], ['low', 1], ['low', 0.6]], SMOOTH = 54;
+  const auto = { rung: matchMedia('(pointer:coarse)').matches ? 2 : 0, n: 0, time: 0, slow: 0, skip: 0, before: 0, tries: 0, done: false };
+  const climb = rung => { auto.rung = rung; auto.n = auto.time = auto.slow = 0; auto.skip = 1; stage.setQuality(...LADDER[rung]); };
+  const measure = async () => {
+    const stop = performance.now() + 3500;
+    while (auto.rung < LADDER.length - 1 && performance.now() < stop) {
+      let ms = Infinity; stage.timeFrame(sim); // the first frame also compiles and uploads
+      for (let i = 0; i < 4 && ms > 11; i++) { await new Promise(r => setTimeout(r, 0)); ms = Math.min(ms, stage.timeFrame(sim)); if (ms > 60) break; }
+      if (ms <= 11) break;
+      climb(Math.min(LADDER.length - 1, auto.rung + (ms > 45 ? 4 : ms > 22 ? 2 : 1)));
+    }
+  };
+  /* Later, one rung down whenever it stops being smooth. If that does not help, the limit is elsewhere (a 30 Hz power saver, say): go back up. */
+  const watch = real => {
+    if (auto.done || real > 0.3) return;
+    auto.n++; auto.time += real; if (auto.time < 0.5) return;
+    const fps = auto.n / auto.time; auto.n = auto.time = 0;
+    if (auto.skip) { auto.skip--; return; }
+    if (auto.before && fps > auto.before * 1.08) auto.before = auto.tries = 0;
+    if (fps >= SMOOTH) { auto.slow = 0; return; }
+    if (++auto.slow < 2) return;
+    if (auto.tries === 2) { auto.done = true; climb(auto.from); return; }
+    const next = auto.rung + 1; if (next === LADDER.length) { auto.done = true; return; }
+    if (state === 'play' && LADDER[next][0] !== LADDER[auto.rung][0]) return; // a new level takes a moment to prepare, so not in mid-flight
+    if (!auto.tries++) { auto.from = auto.rung; auto.before = fps; }
+    climb(next);
+  };
+  /* Behind a full window the scene settles, then rests: nothing is drawn until something changes. */
+  const RESTS = { modes: 0.7, trophies: 0.7, settings: 0.7, help: 0.7, erase: 0.7, pause: 0.3, over: 4 };
+  const wake = () => { awake = 0; };
   const worldNow = () => (save.world === 'journey' ? F3.THEME_ORDER[Math.floor((sim?.passed || 0) / F3.JOURNEY_STEP) % 4] : save.world);
 
   const flightOf = id => F3.BIRDS.find(b => b.id === id).flight;
@@ -48,16 +77,16 @@
     pause() {
       if (state === 'countdown') ui.count(0);
       else if (state !== 'play' && state !== 'ready') return;
-      game.resumeTo = state === 'ready' ? 'ready' : 'play';
+      game.resumeTo = state === 'ready' ? 'ready' : 'play'; audio.play('pause');
       state = 'pause'; pressed.clear(); store.save(); ui.show('pause');
     },
     resume() {
       if (state !== 'pause') return;
       ui.show(null);
-      if (game.resumeTo === 'ready') { state = 'ready'; return; }
+      if (game.resumeTo === 'ready') { state = 'ready'; audio.play('pick'); return; }
       state = 'countdown'; count = 3; wait = 0.6; ui.count(3); audio.play('tick');
     },
-    back() { if (!ui.back() && state === 'pause') game.resume(); },
+    back() { if (ui.back()) audio.play('back'); else if (state === 'pause') game.resume(); },
 
     /* Fold a flight into the lifetime totals exactly once. Best score and coins are saved live. */
     bankRun() {
@@ -66,7 +95,7 @@
     },
     finish() {
       const r = { mode: run.mode, score: run.score, coins: run.coins, best: save.best[run.mode], isBest: run.score > run.startBest };
-      state = 'over'; ui.hud(false); ui.results(r); if (r.isBest) { audio.play('best'); game.celebrate(); }
+      state = 'over'; ui.hud(false); ui.results(r); if (r.isBest) { audio.play('best'); game.celebrate(); } else audio.play('over');
       game.bankRun();
     },
 
@@ -79,7 +108,7 @@
     celebrate() { stage.burst(0.4, stage.birdY + 0.5, 46, ['#ffb52e', '#ffd98a', '#fff1cf'], { speed: 5, size: 0.06, life: 1.8, gravity: 4, up: 2.5 }); },
 
     screenChanged(name) {
-      if (!stage) return;
+      if (!stage) return; wake();
       if (name === 'birds') stage.setView('shop');
       else if (state === 'menu') { stage.setView('menu'); stage.setBird(save.bird); }
       else if (state === 'over' && name === 'over') { stage.setView(save.settings.camera); stage.setBird(save.bird); }
@@ -87,9 +116,9 @@
     previewBird(id) { stage.setBird(id); stage.power = 1; },
     previewWorld() { stage.setTheme(save.world === 'journey' ? 'meadow' : save.world); },
     nextCamera() {
-      const a = save.settings; a.camera = CAMERAS[(CAMERAS.indexOf(a.camera) + 1) % 3]; store.save(); game.applySettings(); ui.note(CAMERA_NAMES[a.camera]); audio.play('click');
+      const a = save.settings; a.camera = CAMERAS[(CAMERAS.indexOf(a.camera) + 1) % 3]; store.save(); game.applySettings(); ui.note(CAMERA_NAMES[a.camera]); audio.play('pick');
     },
-    mute() { const a = save.settings; a.muted = audio.muted = !a.muted; ui.muted(a.muted); store.save(); },
+    mute() { const a = save.settings; a.muted = audio.muted = !a.muted; ui.muted(a.muted); store.save(); audio.play('pick'); },
     fullscreen() {
       const d = document, el = d.documentElement;
       try {
@@ -99,10 +128,10 @@
       } catch { ui.toast('Full screen is not allowed here', 'i-lock'); }
     },
     applySettings(fromMenu) {
-      const a = save.settings;
+      const a = save.settings; wake();
       audio.volume('music', a.music); audio.volume('sfx', a.sfx); audio.muted = a.muted; ui.muted(a.muted);
       stage.shakeOn = a.shake; ui.showFps(a.fps);
-      if (a.quality !== game.quality) { game.quality = a.quality; stage.setQuality(a.quality === 'auto' ? firstGuess() : a.quality); slowChecks = 0; }
+      if (a.quality !== game.quality) { game.quality = a.quality; if (a.quality === 'auto') { auto.done = false; auto.tries = auto.before = 0; climb(auto.rung); } else stage.setQuality(a.quality); }
       if (state !== 'menu' && state !== 'boot' && ui.top !== 'birds') stage.setView(a.camera, fromMenu && state === 'pause');
     },
   };
@@ -155,24 +184,28 @@
     requestAnimationFrame(frame);
     if (lost) return;
     const real = Math.max(0, (now - last) / 1000), dt = Math.min(0.1, real); last = now;
-    pads(); stage.resize();
+    pads(); if (stage.resize() || stage.changing) wake();
     if (state === 'countdown' && (wait -= dt) <= 0) {
-      if (--count) { wait = 0.6; ui.count(count); audio.play('tick'); } else { ui.count(0); state = 'play'; bank = 0; }
+      if (--count) { wait = 0.6; ui.count(count); audio.play('tick'); } else { audio.play('tick', true); ui.count(0); state = 'play'; bank = 0; }
     }
     const still = state === 'pause' || state === 'countdown';
     if (!still) tick(dt);
     if (state === 'play') { run.time += dt; ui.powers(sim.fx); }
     if (state === 'dying' && sim.landed && (wait -= dt) <= 0) game.finish();
     const shop = ui.top === 'birds' && !sim.alive; // let a crashed bird stand up while you browse
-    stage.update(still ? 0 : dt, shop ? Object.assign(game.rest ??= new F3.Sim('zen'), { y: 3, prevY: 3, dist: sim.dist, prevDist: sim.dist }) : sim, Math.min(1, bank / STEP), state === 'play');
-    stage.render(); audio.world(stage.theme);
+    awake += dt; const resting = awake > (RESTS[ui.top] ?? Infinity);
+    if (!resting) {
+      stage.update(still ? 0 : dt, shop ? Object.assign(game.rest ??= new F3.Sim('zen'), { y: 3, prevY: 3, dist: sim.dist, prevDist: sim.dist }) : sim, Math.min(1, bank / STEP), state === 'play');
+      stage.render();
+    }
+    audio.world(stage.theme);
 
     frames++; frameTime += real;
     if (frameTime >= 1) {
       const fps = Math.round(frames / frameTime); ui.fps(fps); frames = frameTime = 0;
       if (dirty) { dirty = 0; store.save(); }
-      if (save.settings.quality === 'auto' && stage.quality !== 'low' && !still && document.hasFocus()) { slowChecks = fps < 45 ? slowChecks + 1 : 0; if (slowChecks >= 2) { slowChecks = 0; stage.setQuality(stage.quality === 'high' ? 'mid' : 'low'); } }
     }
+    if (resting || still) auto.n = auto.time = 0; else if (save.settings.quality === 'auto') watch(real);
   };
 
   /* ---- Input ---- */
@@ -204,7 +237,8 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'play' || state === 'countdown')) game.pause(); audio.sleep(document.hidden); if (document.hidden) store.save(); });
     addEventListener('pagehide', () => store.save());
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (state === 'play' || state === 'countdown') game.pause(); });
-    canvas.addEventListener('webglcontextrestored', () => { lost = false; stage.restore(); });
+    canvas.addEventListener('webglcontextrestored', () => { lost = false; stage.restore(); wake(); });
+    addEventListener('click', wake, true);
   };
 
   let held = {};
@@ -236,6 +270,7 @@
     ui.init(); inputs();
     sim = new F3.Sim('zen'); stage.setView('menu', true); game.applySettings();
     await Promise.race([document.fonts?.ready, new Promise(r => setTimeout(r, 1200))]);
+    if (save.settings.quality === 'auto') await measure();
     document.getElementById('boot').hidden = true;
     audio.music(true); game.menu();
     last = performance.now(); requestAnimationFrame(frame);

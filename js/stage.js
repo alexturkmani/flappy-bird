@@ -86,8 +86,10 @@
     /* ---- Settings ---- */
     setBird(id) {
       if (this.bird?.userData.def.id === id) return;
-      if (this.bird) { this.scene.remove(this.bird); this.bird.userData.dispose(); }
-      this.bird = F3.makeBird(F3.BIRDS.find(b => b.id === id)); this.scene.add(this.bird);
+      if (this.bird) this.scene.remove(this.bird);
+      const kept = this.flock ??= new Map(); // the last few birds stay built, so going back to one costs nothing
+      this.bird = kept.get(id) || F3.makeBird(F3.BIRDS.find(b => b.id === id)); kept.delete(id); kept.set(id, this.bird); this.scene.add(this.bird);
+      if (kept.size > 3) { const [old, b] = kept.entries().next().value; kept.delete(old); b.userData.dispose(); }
     }
 
     /* Asks for a world. It is swapped behind a bank of mist as soon as it has been downloaded. */
@@ -103,7 +105,9 @@
       this.dustLight = k;
     }
 
-    setQuality(level) {
+    /* share: how much of the level's picture to draw, by area. The browser scales it up; menus stay sharp. */
+    setQuality(level, share = 1) {
+      this.share = share; if (level === this.quality) { this.resize(true); return; }
       const q = LEVELS[level]; this.quality = level; this.level = q;
       this.world.setDetail(q.detail, q.shadow); if (this.theme) this.wear(this.theme);
       if (!q.post) this.lens.free();
@@ -111,14 +115,15 @@
       if (this.theme) { this.gl.setRenderTarget(this.lens.main); this.gl.compile(this.scene, this.cam); this.gl.setRenderTarget(null); } // no hitch later, when the city or a power-up first appears
     }
     setView(view, snap) { this.view = view; if (snap) this.snap = true; }
-    restore() { this.lens.free(); this.world.pmrem = new T.PMREMGenerator(this.gl); this.world.restore(); this.setQuality(this.quality); }
+    restore() { this.lens.free(); this.world.pmrem = new T.PMREMGenerator(this.gl); this.world.restore(); const q = this.quality; this.quality = null; this.setQuality(q, this.share); }
 
     resize(force) {
-      const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = this.level, r = Math.min(devicePixelRatio || 1, q.ratio, Math.sqrt(q.pixels / (w * h)));
-      if (!force && w === this.w && h === this.h && r === this.r) return;
+      const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = this.level, r = Math.min(devicePixelRatio || 1, q.ratio, Math.sqrt(q.pixels / (w * h))) * Math.sqrt(this.share);
+      if (!force && w === this.w && h === this.h && r === this.r) return false;
       Object.assign(this, { w, h, r });
       this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.cam.aspect = w / h;
       if (q.post) this.lens.size(this.canvas.width, this.canvas.height, q.samples);
+      return true;
     }
 
     /* ---- Effects ---- */
@@ -152,6 +157,13 @@
       this.death = 0; this.tilt = 0; this.lastDist = null; this.birdSize = 1;
     }
     freeItem(v) { v.mesh.visible = false; (this.freeItems[v.type] ??= []).push(v); }
+
+    get changing() { return this.wanted !== this.theme || this.fog > 0; }
+    /* Draws a frame and waits for the graphics chip to finish it. Returns milliseconds. */
+    timeFrame(sim) {
+      const t = performance.now(), g = this.gl.getContext(); this.update(0.001, sim, 1, false); this.render();
+      g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, this.probe ??= new Uint8Array(4)); return performance.now() - t;
+    }
 
     /* ---- Frame ---- */
     update(dt, sim, alpha, moving) {

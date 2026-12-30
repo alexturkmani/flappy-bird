@@ -1,5 +1,6 @@
 /* Every sound is synthesised, so there is nothing to download or fail to load.
-   Each world has its own air: wind, birds, insects or traffic. Over it, a slow piano. */
+   Each world has its own air: wind, birds, insects or traffic. Over it, a slow piano.
+   The bird and the pipes sound real; menus, coins and scores bleep like an old console. */
 {
   let ctx, sfxBus, musicBus, airBus, room, noise, timer = 0, next = 0, bar = 0, wanted = false, world = 'meadow', beds = null, nextCall = 0;
   const vol = { music: 0.5, sfx: 0.8 };
@@ -43,25 +44,40 @@
   };
   /* Struck metal rings at uneven intervals, which is what tells it from a musical note. */
   const metal = (f, len, gain, o) => [1, 1.506, 2.42, 3.17, 4.61, 6.03].forEach((k, i) => tone(f * k * rand(0.995, 1.005), f * k, len / (1 + i * 0.55), gain / (1 + i * 0.6), o));
-  const bell = (n, len, gain, o) => { const f = midi(n); tone(f, f, len, gain, o); tone(f * 2.756, f * 2.756, len * 0.4, gain * 0.35, o); tone(f * 5.404, f * 5.404, len * 0.16, gain * 0.2, o); };
+/* A games-console voice: one hard-edged pulse wave stepping through notes. 0 is a rest, hold lengthens the last note. */
+  const waves = {};
+  const pulse = duty => waves[duty] ??= (() => { const n = 24, re = new Float32Array(n), im = new Float32Array(n); for (let k = 1; k < n; k++) re[k] = 2 / (k * Math.PI) * Math.sin(k * Math.PI * duty); return ctx.createPeriodicWave(re, im, { disableNormalization: true }); })();
+  const chip = (notes, step, gain, { hold = 0, delay = 0, duty = 0.5 } = {}) => {
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain(), end = t + notes.length * step + hold;
+    o.setPeriodicWave(pulse(duty)); g.gain.setValueAtTime(0, t);
+    notes.forEach((n, i) => { const at = t + i * step; if (n) o.frequency.setValueAtTime(midi(n), at); g.gain.setTargetAtTime(n ? gain * 3.4 : 0, at, 0.0015); });
+    g.gain.setTargetAtTime(0, end - Math.max(step * 0.3, hold * 0.8), Math.max(0.006, hold * 0.22));
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(end + hold + 0.05);
+  };
 
   const SOUNDS = {
     flap(k = 1) { puff('lowpass', 1500 * k * rand(0.9, 1.1), 260 * k, 0.6, 0.17 / k, 1.5, { attack: 0.03 }); puff('bandpass', 700 * k, 240 * k, 0.8, 0.13 / k, 0.6, { delay: 0.09, attack: 0.02 }); },
-    score() { bell(79, 0.7, 0.14, { wet: 0.5 }); },
-    perfect(n = 1) { const k = [79, 81, 84, 86, 88, 91, 93, 96][Math.min(n, 8) - 1]; bell(k, 0.9, 0.16, { wet: 0.6 }); bell(k + 7, 0.9, 0.09, { delay: 0.07, wet: 0.6 }); },
-    coin() { metal(2350, 0.7, 0.075, { wet: 0.3 }); metal(3120, 0.6, 0.05, { delay: 0.05, wet: 0.3 }); },
-    power() { [72, 79, 84, 88].forEach((n, i) => bell(n, 1.3, 0.09, { delay: i * 0.06, wet: 0.9 })); puff('highpass', 3000, 9000, 0.5, 0.6, 0.12, { attack: 0.3 }); },
-    powerEnd() { bell(74, 0.6, 0.09, { wet: 0.5 }); bell(67, 0.8, 0.09, { delay: 0.12, wet: 0.5 }); },
+    score() { chip([72, 79], 0.05, 0.075); },
+    perfect(n = 1) { const k = [72, 74, 76, 79, 81, 84, 86, 88][Math.min(n, 8) - 1]; chip([k, k + 4, k + 7, k + 12], 0.045, 0.08); },
+    coin() { chip([88, 95], 0.06, 0.07, { hold: 0.2 }); },
+    power() { chip([60, 64, 67, 72, 67, 72, 76, 79, 84], 0.04, 0.075, { duty: 0.25 }); },
+    powerEnd() { chip([76, 72, 67], 0.07, 0.06, { duty: 0.25 }); },
     hit() { metal(132, 1.5, 0.3, { wet: 0.5 }); metal(311, 0.8, 0.12, { wet: 0.3 }); puff('lowpass', 900, 90, 0.7, 0.2, 2.6); tone(85, 40, 0.25, 0.7); },
     fall() { puff('bandpass', 500, 1300, 0.9, 0.55, 0.35, { attack: 0.35 }); },
     land() { puff('lowpass', 380, 70, 0.8, 0.24, 3); tone(92, 42, 0.2, 0.7); puff('highpass', 2600, 1800, 0.4, 0.3, 0.22, { attack: 0.02 }); },
     smash() { metal(96, 2.2, 0.34, { wet: 0.7 }); metal(223, 1.2, 0.16, { delay: 0.03, wet: 0.5 }); puff('lowpass', 3200, 160, 0.5, 0.6, 1.8); for (let i = 0; i < 6; i++) metal(rand(700, 2300), 0.25, 0.035, { delay: rand(0.1, 0.7) }); },
     bounce() { tone(120, 62, 0.22, 0.6); puff('lowpass', 600, 140, 0.7, 0.2, 1.4); },
-    click() { puff('bandpass', 2400, 1500, 2.2, 0.035, 0.7); tone(420, 330, 0.05, 0.1); },
-    deny() { tone(196, 175, 0.16, 0.2); tone(147, 131, 0.22, 0.2, { delay: 0.1 }); },
-    tick() { puff('bandpass', 1900, 1500, 4, 0.05, 1); tone(880, 880, 0.12, 0.09, { wet: 0.4 }); },
-    unlock() { [67, 74, 79, 83, 86].forEach((n, i) => bell(n, 1.6, 0.1, { delay: i * 0.09, wet: 0.9 })); },
-    best() { [67, 71, 74, 79, 83, 86].forEach((n, i) => bell(n, 2, 0.11, { delay: i * 0.11, wet: 1 })); },
+    move() { chip([76], 0.045, 0.05); },
+    pick() { chip([79, 84], 0.035, 0.065); },
+    open() { chip([67, 72, 79], 0.035, 0.065); },
+    back() { chip([79, 72, 67], 0.035, 0.065); },
+    start() { chip([67, 72, 76, 79, 84], 0.05, 0.075, { hold: 0.12 }); },
+    pause() { chip([79, 0, 79, 72], 0.05, 0.065); },
+    over() { chip([72, 67, 64, 60], 0.11, 0.07, { hold: 0.2, delay: 0.1, duty: 0.25 }); },
+    deny() { chip([48, 0, 48], 0.07, 0.1); },
+    tick(go) { chip([go ? 84 : 72], go ? 0.22 : 0.09, 0.08); },
+    unlock() { chip([67, 71, 74, 79, 0, 79, 83, 86], 0.07, 0.075, { hold: 0.2 }); chip([55, 59, 62, 67, 0, 67, 71, 74], 0.07, 0.05, { hold: 0.2, duty: 0.25 }); },
+    best() { chip([67, 67, 67, 72, 0, 70, 72, 76, 79], 0.1, 0.08, { hold: 0.35 }); chip([48, 0, 48, 52, 0, 55, 52, 55, 60], 0.1, 0.07, { hold: 0.35, duty: 0.25 }); },
   };
 
   /* ---- Air: two endless beds of filtered noise per world, plus calls now and then ---- */

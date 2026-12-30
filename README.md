@@ -10,9 +10,10 @@ A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any moder
 - **Four worlds:** Meadow, Canyon, Snow peaks, Night city, plus Journey, which travels through them all
 - **Three cameras:** angled, side, and chase from behind the bird
 - **Nine birds** to unlock with coins, each with its own way of flying (see `flight` in `js/config.js`), five power-ups, four medals, twelve trophies
+- Auto quality that times your device while loading, keeps adjusting, and rests the scene behind open windows
 - Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows, lens blur and glow
 - A 16-bit console interface: solid windows, chunky buttons, pixel lettering and icons
-- Natural sound for each world and a quiet piano, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
+- Natural sound for each world, a quiet piano, and console bleeps for menus, coins and scores, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
 
 | Action | Input |
 | --- | --- |
