@@ -35,7 +35,7 @@
     climb(next);
   };
   /* Behind a full window the scene settles, then rests: nothing is drawn until something changes. */
-  const RESTS = { modes: 0.7, trophies: 0.7, settings: 0.7, help: 0.7, erase: 0.7, pause: 0.3, over: 4 };
+  const RESTS = { modes: 0.7, trophies: 0.7, settings: 0.7, help: 0.7, about: 0.7, erase: 0.7, pause: 0.3, over: 4 };
   const wake = () => { awake = 0; };
   const worldNow = () => (save.world === 'journey' ? F3.THEME_ORDER[Math.floor((sim?.passed || 0) / F3.JOURNEY_STEP) % 4] : save.world);
 
@@ -87,6 +87,15 @@
       state = 'countdown'; count = 3; wait = 0.6; ui.count(3); audio.play('tick');
     },
     back() { if (ui.back()) audio.play('back'); else if (state === 'pause') game.resume(); },
+
+    /* The phone's Back button. Returns false on the main menu, where it leaves the game. */
+    systemBack() {
+      if (state === 'play' || state === 'ready' || state === 'countdown') game.pause();
+      else if (ui.top === 'over') { audio.play('back'); game.menu(); }
+      else if (state === 'boot' || ui.top === 'menu' || ui.top === 'error') return false;
+      else game.back();
+      return true;
+    },
 
     /* Fold a flight into the lifetime totals exactly once. Best score and coins are saved live. */
     bankRun() {
@@ -257,7 +266,7 @@
 
   /* ---- Start ---- */
   const boot = async () => {
-    save = store.load();
+    save = store.load(); document.body.classList.toggle('app', location.hostname === 'appassets.androidplatform.net');
     const says = document.getElementById('boot-text'), bar = document.getElementById('boot-bar'), breathe = () => new Promise(r => setTimeout(r, 0)), first = worldNow();
     try { stage = new F3.Stage(document.getElementById('game'), save.settings.quality); }
     catch (e) { console.warn(e); ui.error('3D is switched off', 'This game needs WebGL. Turn on hardware acceleration in your browser settings, or try another browser.'); return; }

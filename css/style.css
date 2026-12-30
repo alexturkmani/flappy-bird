@@ -123,6 +123,7 @@ button:active{transform:translateY(3px);box-shadow:inset 0 5px 0 var(--lo),var(-
 #stats div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:5px}#stats dt{color:var(--soft)}#stats dd{font:16px/1.4 var(--arcade)}
 
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;min-height:66px;padding:9px 0;font-size:25px}
+.app .web-only{display:none}
 label.row{flex-wrap:nowrap}
 .row+.row{border-top:4px solid var(--tile)}
 .row input[type=range]{flex:0 1 180px;margin-right:4px}

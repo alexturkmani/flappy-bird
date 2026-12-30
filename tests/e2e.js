@@ -25,6 +25,8 @@ const GROUPS = {
     for (const id of await p.evaluate(() => F3.BIRDS.map(b => b.id))) { await p.click(`#bird-list [value=${id}]`); said.add(await p.textContent('#bird-info')); }
     assert.equal(said.size, 9); await p.click('#birds [data-act=back]');
     await p.click('#menu [data-act=play]'); await state(p, 'ready'); assert.match(await p.textContent('#ready-how'), /hold to glide/);
+    assert.equal(await p.evaluate(() => F3.game.systemBack()), true); await state(p, 'pause'); // the phone's Back button
+    assert.equal(await p.evaluate(() => F3.game.systemBack()), true); await state(p, 'ready');
     const glides = () => p.waitForFunction(() => F3.game.sim.move === 'glide'), stops = () => p.waitForFunction(() => !F3.game.sim.held && F3.game.sim.move === '');
     await p.mouse.move(300, 250); await p.mouse.down(); await state(p, 'play'); await glides(); await p.mouse.up(); await stops();
     await p.keyboard.down('Space'); await glides(); await p.keyboard.up('Space'); await stops();
@@ -125,7 +127,7 @@ const GROUPS = {
         const r = document.createRange(); r.selectNodeContents(document.getElementById('hud-score')); const a = r.getBoundingClientRect();
         return [...document.querySelectorAll('#hud .bar>*,#hud-powers div,#hud-note span')].filter(e => { const b = e.getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.textContent.trim() || e.className); });
       assert.deepEqual(hit, [], `${w}x${h} covers the score`); await p.evaluate(() => { F3.ui.hud(false); F3.ui.show('menu'); });
-      for (const s of ['modes', 'birds', 'trophies', 'settings', 'help', 'pause', 'over', 'erase']) { await p.evaluate(s => F3.ui.open(s), s); await check(s); await p.evaluate(() => F3.ui.back()); }
+      for (const s of ['modes', 'birds', 'trophies', 'settings', 'about', 'help', 'pause', 'over', 'erase']) { await p.evaluate(s => F3.ui.open(s), s); await check(s); await p.evaluate(() => F3.ui.back()); }
       await p.close();
     }
     return { errors };

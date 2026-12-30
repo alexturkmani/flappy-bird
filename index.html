@@ -98,8 +98,23 @@
       <div class="row"><span id="l-q">Graphics</span><div class="seg" id="set-quality" role="group" aria-labelledby="l-q"><button value="auto">Auto</button><button value="high">High</button><button value="mid">Medium</button><button value="low">Low</button></div></div>
       <label class="row"><span>Camera shake and flash</span><input type="checkbox" id="set-shake"></label>
       <label class="row"><span>Show frame rate</span><input type="checkbox" id="set-fps"></label>
-      <div class="row"><span>Full screen</span><button class="sand small" data-act="fullscreen">Toggle</button></div>
+      <div class="row web-only"><span>Full screen</span><button class="sand small" data-act="fullscreen">Toggle</button></div>
       <div class="row"><span>Progress on this device</span><button class="sand small" id="set-reset">Erase</button></div>
+      <div class="row"><span>Privacy and credits</span><button class="sand small" data-open="about">Read</button></div>
+    </div>
+    <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
+  </div>
+</section>
+
+<section class="screen sheet" id="about" role="dialog" aria-label="Privacy and credits" hidden>
+  <div class="panel wide">
+    <h2>Privacy</h2>
+    <div class="scroll">
+      <p>Feather &amp; Rust collects no personal data. It has no accounts, no ads, no purchases, no tracking, and sends us nothing.</p>
+      <p>Your coins, birds, scores and settings are saved only on this device. If your device backs up its apps, that backup may include them. To delete them, use Erase in Settings or remove the game.</p>
+      <h3>Credits</h3>
+      <p>3D drawing uses Three.js, copyright 2010 to 2025 three.js authors, under the MIT licence.</p>
+      <p>Lettering is Press Start 2P, copyright 2012 The Press Start 2P Project Authors, and Jersey 15, copyright 2023 The Soft Type Project Authors, both under the SIL Open Font License 1.1.</p>
     </div>
     <footer><button class="sand" data-act="back" data-focus>Back</button></footer>
   </div>

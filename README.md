@@ -47,13 +47,17 @@ Everything in `assets/` was made for this game: modelled in code and path-traced
 
 ### Graphics levels
 
-`Auto` starts on High on computers and Medium on touch screens, and steps down if the frame rate stays under 45.
+`Auto` times a few frames while loading to choose a starting point, then steps down in small amounts if play drops below about 54 frames a second.
 
 | Level | What it draws |
 | --- | --- |
 | High | Everything, up to 3.7 million pixels, 2048 px shadows |
 | Medium | No lens blur, less grass, 1024 px shadows |
 | Low | No camera effects or shadows, sparse grass |
+
+## Android app
+
+`android/` wraps the game for Google Play. It works offline, asks for no permissions, and copies the game in when it is built. Start with `store/GUIDE.md`; the listing text, pictures and privacy policy are beside it in `store/`.
 
 ## Tests
 
