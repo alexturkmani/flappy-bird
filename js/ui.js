@@ -30,9 +30,9 @@
     wallet() { for (const e of document.querySelectorAll('[data-coins]')) e.textContent = num(F3.store.data.coins); },
 
     hud(on) { $('hud').hidden = !on; },
-    ready(on, zen) {
+    ready(on, zen, hold) {
       $('hud-ready').hidden = !on;
-      $('ready-how').textContent = matchMedia('(pointer:coarse)').matches ? 'Tap anywhere to flap' : 'Press Space or click to flap';
+      $('ready-how').textContent = matchMedia('(pointer:coarse)').matches ? 'Tap anywhere to flap' : 'Press Space or click to flap'; if (hold) $('ready-how').textContent += `, hold to ${hold}`;
       if (on) { $('hud-note').textContent = ''; $('hud-powers').textContent = ''; ui.score(0); $('hud-coins').textContent = '0'; $('hud').classList.toggle('zen', !!zen); }
     },
     score(n, pop) { const e = $('hud-score'); e.textContent = n; if (pop) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); } },
@@ -88,7 +88,7 @@
       choose('mode-list', 'mode'); choose('world-list', 'world', () => F3.game.previewWorld());
 
       $('bird-list').innerHTML = F3.BIRDS.map(b => `<button value="${b.id}"><img alt="" src="${ui.portraits[b.id] || ''}">${b.name}<small></small></button>`).join('');
-      $('bird-list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; browsing = b.value; F3.audio.play('flap'); F3.game.previewBird(browsing); birds(); });
+      $('bird-list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; browsing = b.value; F3.audio.play('flap', F3.BIRDS.find(x => x.id === browsing).flight.pitch); F3.game.previewBird(browsing); birds(); });
       $('bird-pick').onclick = () => {
         const d = s(), b = F3.BIRDS.find(x => x.id === browsing);
         if (!d.owned.includes(b.id)) {
@@ -129,6 +129,7 @@
       const x = F3.BIRDS.find(y => y.id === el.value); flag(el, x.id === browsing);
       el.querySelector('small').innerHTML = d.bird === x.id ? 'Flying now' : d.owned.includes(x.id) ? 'Owned' : coin + x.cost;
     }
+    const style = document.createElement('b'); style.textContent = b.flight.style; $('bird-info').replaceChildren(style, b.flight.text);
     pick.disabled = !own && d.coins < b.cost;
     pick.textContent = d.bird === b.id ? 'Done' : own ? 'Select' : d.coins < b.cost ? `Need ${b.cost - d.coins} more` : `Buy for ${b.cost}`;
   };

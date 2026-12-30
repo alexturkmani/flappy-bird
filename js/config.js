@@ -4,7 +4,7 @@ globalThis.F3 = globalThis.F3 || {};
 /* Per-mode tuning. `ramp` values are applied per pipe until the limit is reached. */
 F3.MODES = {
   classic: {
-    name: 'Classic', blurb: 'The pure original. Steady speed, one life, one button.',
+    name: 'Classic', blurb: 'Pure flying. Steady speed, one life, one button.',
     speed: 4.6, speedRamp: 0, speedMax: 4.6,
     gap: 3.75, gapRamp: 0, gapMin: 3.75,
     spacing: 7.8, moveFrom: Infinity, moveAmp: 0, coins: true, powers: false,
@@ -33,16 +33,30 @@ F3.THEMES = { meadow: { name: 'Meadow' }, canyon: { name: 'Canyon' }, snow: { na
 F3.THEME_ORDER = ['meadow', 'canyon', 'snow', 'city'];
 F3.JOURNEY_STEP = 15; // pipes between worlds in Journey
 
+/* `flight` replaces parts of F3.PHYS for that bird. Extra moves:
+   stroke: flaps add up, to this speed. loft: seconds a flap keeps rising. coins: worth of a coin.
+   reach: biggest change of height between two pipes, smaller for birds that come down slowly.
+   hold + glide: slowest sink while the button is held. hold + dive: how much harder gravity pulls.
+   soar, beat and pitch only change the wings and the sound. */
 F3.BIRDS = [
-  { id: 'sunny', name: 'Sunny', cost: 0, body: '#f9c81e', belly: '#fff0b3', wing: '#ffe27a', beak: '#f2662b' },
-  { id: 'ruby', name: 'Ruby', cost: 25, body: '#e0403a', belly: '#ffd9c2', wing: '#b92a2c', beak: '#f7b32b', extra: 'crest' },
-  { id: 'azure', name: 'Azure', cost: 50, body: '#2f8fe0', belly: '#e2f4ff', wing: '#1b66b8', beak: '#ffb52e', extra: 'plume' },
-  { id: 'captain', name: 'Captain', cost: 90, body: '#ffffff', belly: '#ffffff', wing: '#a9b8c4', beak: '#f59a23', extra: 'cap' },
-  { id: 'waddles', name: 'Waddles', cost: 140, body: '#2b3646', belly: '#ffffff', wing: '#1c2430', beak: '#ff9d2e', extra: 'beanie' },
-  { id: 'merlin', name: 'Merlin', cost: 200, body: '#9a6b43', belly: '#f0d9b5', wing: '#73492a', beak: '#e8b23a', extra: 'wizard' },
-  { id: 'bolt', name: 'Bolt', cost: 280, body: '#b9c7d1', belly: '#6fe3f0', wing: '#7b8d9b', beak: '#ff6a3c', extra: 'robot', metal: 0.35 },
-  { id: 'blaze', name: 'Blaze', cost: 400, body: '#f2571f', belly: '#ffd23f', wing: '#ffb01f', beak: '#7a1f12', extra: 'flame', trail: ['#ff7a1f', '#ffd23f', '#f2391f'] },
-  { id: 'midas', name: 'Midas', cost: 600, body: '#f0b51d', belly: '#ffe98f', wing: '#d9930d', beak: '#c8371f', extra: 'crown', metal: 0.3, trail: ['#ffe98f', '#ffffff', '#f0b51d'] },
+  { id: 'sunny', name: 'Sunny', cost: 0, body: '#f9c81e', belly: '#fff0b3', wing: '#ffe27a', beak: '#f2662b',
+    flight: { style: 'All-rounder', text: 'Even flaps and an even fall. The easiest bird to learn on.' } },
+  { id: 'ruby', name: 'Ruby', cost: 25, body: '#e0403a', belly: '#ffd9c2', wing: '#b92a2c', beak: '#f7b32b', extra: 'crest',
+    flight: { style: 'Hopper', text: 'Short, quick hops. Precise, but keeps you tapping.', gravity: 36, flap: 8.3, pitch: 1.2 } },
+  { id: 'azure', name: 'Azure', cost: 50, body: '#2f8fe0', belly: '#e2f4ff', wing: '#1b66b8', beak: '#ffb52e', extra: 'plume',
+    flight: { style: 'Leaper', text: 'Every flap is a big bound. Fewer taps, less room for error.', gravity: 28, flap: 9.3, pitch: 0.95 } },
+  { id: 'captain', name: 'Captain', cost: 90, body: '#ffffff', belly: '#ffffff', wing: '#a9b8c4', beak: '#f59a23', extra: 'cap',
+    flight: { style: 'Soarer', text: 'Hangs on the wind and comes down slowly. Start your descents early.', gravity: 15.5, flap: 6.3, maxFall: 8, reach: 2.8, soar: 0.9, pitch: 0.72 } },
+  { id: 'waddles', name: 'Waddles', cost: 140, body: '#2b3646', belly: '#ffffff', wing: '#1c2430', beak: '#ff9d2e', extra: 'beanie',
+    flight: { style: 'Swimmer', text: 'Moves as if under water. Each stroke adds to the last one.', gravity: 13.5, flap: 5.2, stroke: 7, maxFall: 6.5, reach: 2.8, beat: 0.6, pitch: 0.6 } },
+  { id: 'merlin', name: 'Merlin', cost: 200, body: '#9a6b43', belly: '#f0d9b5', wing: '#73492a', beak: '#e8b23a', extra: 'wizard',
+    flight: { style: 'Glider', text: 'Hold to spread the wings and sink gently.', hold: 'glide', gravity: 21, flap: 7.1, reach: 3.7, glide: 1.9, soar: 0.5, beat: 0.7, pitch: 0.65 } },
+  { id: 'bolt', name: 'Bolt', cost: 280, body: '#b9c7d1', belly: '#6fe3f0', wing: '#7b8d9b', beak: '#ff6a3c', extra: 'robot', metal: 0.35,
+    flight: { style: 'Diver', text: 'Hold to fold the wings and drop like a stone.', hold: 'dive', gravity: 25, flap: 8.4, dive: 2.6, soar: 0.4, pitch: 0.9 } },
+  { id: 'blaze', name: 'Blaze', cost: 400, body: '#f2571f', belly: '#ffd23f', wing: '#ffb01f', beak: '#7a1f12', extra: 'flame', trail: ['#ff7a1f', '#ffd23f', '#f2391f'],
+    flight: { style: 'Riser', text: 'Rides its own heat. Each flap climbs smoothly before it falls.', gravity: 29, flap: 5.2, loft: 0.17, soar: 0.4, pitch: 0.75 } },
+  { id: 'midas', name: 'Midas', cost: 600, body: '#f0b51d', belly: '#ffe98f', wing: '#d9930d', beak: '#c8371f', extra: 'crown', metal: 0.3, trail: ['#ffe98f', '#ffffff', '#f0b51d'],
+    flight: { style: 'Heavyweight', text: 'Climbs hard and falls hard. Every coin counts twice.', gravity: 42, flap: 10.8, maxFall: 19, coins: 2, soar: 0.3, pitch: 0.6 } },
 ];
 
 F3.POWERS = {

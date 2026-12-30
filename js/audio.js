@@ -46,7 +46,7 @@
   const bell = (n, len, gain, o) => { const f = midi(n); tone(f, f, len, gain, o); tone(f * 2.756, f * 2.756, len * 0.4, gain * 0.35, o); tone(f * 5.404, f * 5.404, len * 0.16, gain * 0.2, o); };
 
   const SOUNDS = {
-    flap() { puff('lowpass', 1500 * rand(0.9, 1.1), 260, 0.6, 0.17, 1.5, { attack: 0.03 }); puff('bandpass', 700, 240, 0.8, 0.13, 0.6, { delay: 0.09, attack: 0.02 }); },
+    flap(k = 1) { puff('lowpass', 1500 * k * rand(0.9, 1.1), 260 * k, 0.6, 0.17 / k, 1.5, { attack: 0.03 }); puff('bandpass', 700 * k, 240 * k, 0.8, 0.13 / k, 0.6, { delay: 0.09, attack: 0.02 }); },
     score() { bell(79, 0.7, 0.14, { wet: 0.5 }); },
     perfect(n = 1) { const k = [79, 81, 84, 86, 88, 91, 93, 96][Math.min(n, 8) - 1]; bell(k, 0.9, 0.16, { wet: 0.6 }); bell(k + 7, 0.9, 0.09, { delay: 0.07, wet: 0.6 }); },
     coin() { metal(2350, 0.7, 0.075, { wet: 0.3 }); metal(3120, 0.6, 0.05, { delay: 0.05, wet: 0.3 }); },

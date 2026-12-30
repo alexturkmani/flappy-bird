@@ -4,14 +4,20 @@
 F3.PHYS = {
   gravity: 28, flap: 9, maxFall: 15, radius: 0.42, ceiling: 13.2, startY: 7,
   pipeR: 0.8, lipR: 1, lipH: 0.7, firstPipe: 15, horizon: 95, behind: 26,
+  holdAfter: 0.15, // seconds before a press counts as a hold
 };
 
 F3.Sim = class {
-  constructor(modeId, rng = Math.random) {
+  constructor(modeId, rng = Math.random, flight = {}) {
     this.modeId = modeId;
     this.mode = F3.MODES[modeId];
     this.rng = rng;
     const P = F3.PHYS;
+    this.fly = Object.assign({ gravity: P.gravity, flap: P.flap, maxFall: P.maxFall, reach: 4.3, coins: 1 }, flight);
+    this.held = false;    // is the button down? set by the caller
+    this.heldFor = 0;
+    this.loft = 0;        // seconds of lift left from the last flap
+    this.move = '';       // 'glide' or 'dive' while it happens
     this.time = 0;
     this.dist = this.prevDist = 0;
     this.y = this.prevY = P.startY;
@@ -52,7 +58,9 @@ F3.Sim = class {
       this.nextX = this.dist + F3.PHYS.firstPipe;
       this.spawn();
     }
-    this.vy = F3.PHYS.flap;
+    const f = this.fly;
+    this.vy = f.stroke ? Math.min(f.stroke, Math.max(this.vy, -1) + f.flap) : f.flap;
+    this.loft = f.loft || 0; this.heldFor = 0; this.move = '';
     this.emit('flap');
     return true;
   }
@@ -69,7 +77,7 @@ F3.Sim = class {
     const prev = this.pipes[this.pipes.length - 1];
     let base = lo + r() * (hi - lo);
     if (prev) { // never ask for a climb or dive the bird cannot make
-      const reach = 4.3;
+      const reach = this.fly.reach;
       base = Math.max(prev.base - reach, Math.min(prev.base + reach, base));
     } else base = Math.max(5.5, Math.min(8.5, base));
     base = Math.max(lo, Math.min(hi, base));
@@ -103,6 +111,21 @@ F3.Sim = class {
     }
   }
 
+  /* How this bird rises and falls. */
+  fall(w) {
+    const f = this.fly, on = this.held && this.heldFor >= F3.PHYS.holdAfter;
+    this.heldFor = this.held ? this.heldFor + w : 0;
+    this.move = '';
+    if (this.loft > 0) { this.loft -= w; return; }
+    if (on && f.dive) { this.move = 'dive'; this.vy = Math.max(-f.maxFall * 1.2, this.vy - f.gravity * f.dive * w); return; }
+    if (on && f.glide && this.vy < 0) {
+      this.move = 'glide';
+      this.vy = this.vy < -f.glide ? Math.min(-f.glide, this.vy + 45 * w) : Math.max(-f.glide, this.vy - f.gravity * 0.3 * w);
+      return;
+    }
+    this.vy = Math.max(-f.maxFall, this.vy - f.gravity * w);
+  }
+
   /* Advance by real seconds. Slow-mo stretches the world but not its own timer. */
   step(dt) {
     const P = F3.PHYS;
@@ -116,7 +139,7 @@ F3.Sim = class {
     }
     const w = this.alive && this.fx.slow > 0 ? dt * 0.62 : dt;
     this.time += w;
-    this.vy = Math.max(-P.maxFall, this.vy - P.gravity * w);
+    if (this.alive) this.fall(w); else this.vy = Math.max(-P.maxFall, this.vy - P.gravity * w);
     this.y += this.vy * w;
 
     if (!this.alive) {
@@ -163,8 +186,8 @@ F3.Sim = class {
       if (d > this.radius + (it.type === 'coin' ? 0.5 : 0.7)) continue;
       it.gone = true;
       if (it.type === 'coin') {
-        this.coins++;
-        this.emit('coin', { x: it.x - this.dist, y: it.y });
+        this.coins += this.fly.coins;
+        this.emit('coin', { n: this.fly.coins, x: it.x - this.dist, y: it.y });
       } else {
         this.fx[it.type] = F3.POWERS[it.type].time || 1;
         this.emit('power', { kind: it.type, x: it.x - this.dist, y: it.y });
@@ -224,6 +247,7 @@ F3.Sim = class {
 
   die(cause) {
     this.alive = false;
+    this.move = '';
     this.cause = cause;
     this.vy = cause === 'pipe' ? 5 : 0;
     this.emit('hit', { cause });

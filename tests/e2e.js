@@ -18,6 +18,19 @@ const bot = p => p.evaluate(() => { // steers every simulation step, so slow ren
 });
 
 const GROUPS = {
+  async holding() { // each way of holding the button glides the owl, letting go or pausing ends it, and every bird is described
+    const p = await open(640, 400, SAVE({ bird: 'merlin', owned: ['merlin'], mode: 'zen', settings: LOW })); await state(p, 'menu');
+    assert.equal(await p.title(), 'Feather & Rust');
+    await p.click('#menu [data-open=birds]'); const said = new Set();
+    for (const id of await p.evaluate(() => F3.BIRDS.map(b => b.id))) { await p.click(`#bird-list [value=${id}]`); said.add(await p.textContent('#bird-info')); }
+    assert.equal(said.size, 9); await p.click('#birds [data-act=back]');
+    await p.click('#menu [data-act=play]'); await state(p, 'ready'); assert.match(await p.textContent('#ready-how'), /hold to glide/);
+    const glides = () => p.waitForFunction(() => F3.game.sim.move === 'glide'), stops = () => p.waitForFunction(() => !F3.game.sim.held && F3.game.sim.move === '');
+    await p.mouse.move(300, 250); await p.mouse.down(); await state(p, 'play'); await glides(); await p.mouse.up(); await stops();
+    await p.keyboard.down('Space'); await glides(); await p.keyboard.up('Space'); await stops();
+    await p.keyboard.down('Space'); await glides(); await p.keyboard.press('Escape'); await state(p, 'pause'); await p.click('[data-act=resume]'); await state(p, 'play'); await stops();
+    await p.keyboard.up('Space'); return p;
+  },
   async worlds() { // every landscape loads, is worn in flight, and a failed download does no harm
     const p = await open(480, 300, SAVE({ world: 'journey', settings: LOW })); await state(p, 'menu'); const ignore = [];
     for (const id of ['canyon', 'snow', 'city', 'meadow']) { await p.evaluate(id => F3.game.stage.setTheme(id), id); await p.waitForFunction(id => F3.game.stage.theme === id && F3.game.stage.fog === 0, id); }

@@ -212,7 +212,7 @@
         const goal = !sim.started ? 0 : sim.vy > 0 ? 0.42 : Math.max(-1.25, (sim.vy + 1.5) * 0.115);
         this.tilt = lerp(this.tilt, goal, ease(sim.vy > 0 ? 18 : 9, dt));
         u.body.rotation.set(0, 0, this.tilt);
-        u.animate(dt, this.power, sim.started ? sim.vy : 0);
+        u.animate(dt, this.power, sim.started ? sim.vy : 0, false, sim.move);
         if (u.def.trail && moving && Math.random() < dt * 34) this.burst(-0.7, y, 1, [u.def.trail[Math.floor(Math.random() * 3)]], { kind: 'spark', speed: 0.7, size: 0.05, life: 0.8, gravity: -0.6, spread: 0.2 });
       } else { // tumble towards the camera so the fall is never hidden inside a pipe
         const was = this.death; this.death += dt;

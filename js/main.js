@@ -3,11 +3,15 @@
   const STEP = 1 / 120, CAMERAS = ['cine', 'side', 'chase'], CAMERA_NAMES = { cine: 'Angled camera', side: 'Side camera', chase: 'Chase camera' };
   const ui = F3.ui, audio = F3.audio, store = F3.store;
   let stage, sim, state = 'boot', save, run = null;
+  const pressed = new Set(); // whatever is holding the flap button down: pointer, keys, pad
   let last = 0, bank = 0, wait = 0, count = 0, frozen = 0, frames = 0, frameTime = 0, slowChecks = 0, lost = false, dirty = 0;
 
   /* Auto starts sharp on computers and lighter on phones, then steps down if frames come too slowly. */
   const firstGuess = () => (matchMedia('(pointer:coarse)').matches ? 'mid' : 'high');
   const worldNow = () => (save.world === 'journey' ? F3.THEME_ORDER[Math.floor((sim?.passed || 0) / F3.JOURNEY_STEP) % 4] : save.world);
+
+  const flightOf = id => F3.BIRDS.find(b => b.id === id).flight;
+  const press = by => { pressed.add(by); game.flap(); };
 
   const game = F3.game = {
     get state() { return state; }, get sim() { return sim; }, get stage() { return stage; },
@@ -31,10 +35,10 @@
       stage.resetFlight(); stage.setBird(save.bird); stage.setTheme(worldNow()); ui.hud(false); ui.show('menu');
     },
     ready() {
-      game.bankRun(); state = 'ready'; sim = new F3.Sim(save.mode); bank = 0; frozen = 0;
+      game.bankRun(); state = 'ready'; sim = new F3.Sim(save.mode, Math.random, flightOf(save.bird)); pressed.clear(); bank = 0; frozen = 0;
       run = { mode: save.mode, zen: save.mode === 'zen', score: 0, coins: 0, startBest: save.best[save.mode], bestCombo: 0, shieldUsed: false, worlds: 1, time: 0, pipes: 0, flaps: 0 };
       stage.resetFlight(); stage.setBird(save.bird); stage.setTheme(worldNow()); stage.setView(save.settings.camera);
-      ui.show(null); ui.hud(true); ui.count(0); ui.ready(true, run.zen);
+      ui.show(null); ui.hud(true); ui.count(0); ui.ready(true, run.zen, flightOf(save.bird).hold);
     },
     flap() {
       if (state !== 'ready' && state !== 'play') return;
@@ -45,7 +49,7 @@
       if (state === 'countdown') ui.count(0);
       else if (state !== 'play' && state !== 'ready') return;
       game.resumeTo = state === 'ready' ? 'ready' : 'play';
-      state = 'pause'; store.save(); ui.show('pause');
+      state = 'pause'; pressed.clear(); store.save(); ui.show('pause');
     },
     resume() {
       if (state !== 'pause') return;
@@ -105,7 +109,7 @@
 
   /* ---- Simulation events become sound, sparkle and saved progress ---- */
   const ON = {
-    flap() { audio.play('flap'); stage.flapped(); save.stats.flaps++; },
+    flap() { audio.play('flap', sim.fly.pitch); stage.flapped(); save.stats.flaps++; },
     score(e) {
       run.score = Math.max(run.score, sim.bestScore); run.bestCombo = sim.bestCombo;
       save.stats.pipes++; if (run.score > save.best[run.mode]) save.best[run.mode] = run.score;
@@ -119,7 +123,7 @@
       }
       game.trophies(); dirty = 1;
     },
-    coin(e) { audio.play('coin'); earn(1); stage.burst(e.x, e.y, 9, ['#ffa92e', '#ffe0a0'], { speed: 3.2, size: 0.05, life: 0.5, gravity: 3 }); game.trophies(); },
+    coin(e) { audio.play('coin'); earn(e.n); stage.burst(e.x, e.y, 9, ['#ffa92e', '#ffe0a0'], { speed: 3.2, size: 0.05, life: 0.5, gravity: 3 }); game.trophies(); },
     power(e) { audio.play('power'); const p = F3.POWERS[e.kind]; ui.note(p.name); stage.burst(e.x, e.y, 18, [p.color, '#ffffff'], { speed: 4.5, size: 0.06, gravity: 2 }); },
     powerEnd() { audio.play('powerEnd'); },
     smash(e) { audio.play('smash'); stage.crashPipe(e.x); stage.shake(0.3); ui.note('Shield broken'); run.shieldUsed = true; game.trophies(); },
@@ -139,7 +143,7 @@
 
   const tick = dt => {
     if (frozen > 0) { frozen -= dt; return; }
-    bank += dt;
+    bank += dt; sim.held = pressed.size > 0;
     while (bank >= STEP) {
       bank -= STEP; sim.step(STEP);
       if (sim.events.length) for (const e of sim.drain()) ON[e.type]?.(e);
@@ -176,13 +180,15 @@
   const inputs = () => {
     const canvas = document.getElementById('game');
     addEventListener('pointerdown', () => { audio.unlock(); document.body.classList.remove('keyboard'); }, true);
-    canvas.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); game.flap(); });
+    canvas.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); press('pointer'); });
+    for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => pressed.delete('pointer'));
+    addEventListener('keyup', e => pressed.delete(e.code));
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       audio.unlock(); document.body.classList.add('keyboard');
       const flying = state === 'ready' || state === 'play', k = e.code;
-      if (flying && FLAP.includes(k)) { e.preventDefault(); if (!e.repeat) game.flap(); return; }
+      if (flying && FLAP.includes(k)) { e.preventDefault(); if (!e.repeat) press(k); return; }
       if (e.repeat && !k.startsWith('Arrow')) { if (k === 'Space' || k === 'Enter') e.preventDefault(); return; }
       if (k === 'Tab') return ui.trapTab(e);
       if (k === 'Escape' || k === 'KeyP') { if (flying || state === 'countdown') game.pause(); else if (k === 'Escape' || ui.top === 'pause') game.back(); }
@@ -194,7 +200,7 @@
         e.preventDefault(); ui.moveFocus(k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1);
       } else if ((k === 'Space' || k === 'Enter') && ui.top && !e.target.closest?.('button,input')) { e.preventDefault(); ui.moveFocus(1); }
     });
-    addEventListener('blur', () => { if (state === 'play' || state === 'countdown') game.pause(); });
+    addEventListener('blur', () => { pressed.clear(); if (state === 'play' || state === 'countdown') game.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && (state === 'play' || state === 'countdown')) game.pause(); audio.sleep(document.hidden); if (document.hidden) store.save(); });
     addEventListener('pagehide', () => store.save());
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; if (state === 'play' || state === 'countdown') game.pause(); });
@@ -207,7 +213,8 @@
     const pad = [...list].find(p => p?.connected); if (!pad) return;
     const hit = i => { const on = !!pad.buttons[i]?.pressed, was = held[i]; held[i] = on; return on && !was; };
     const a = hit(0), b = hit(1), start = hit(9), up = hit(12), down = hit(13), left = hit(14), right = hit(15);
-    if (a) { if (ui.top) document.activeElement?.click?.(); else game.flap(); }
+    if (a) { if (ui.top) document.activeElement?.click?.(); else press('pad'); }
+    if (!held[0]) pressed.delete('pad');
     if (start) { if (state === 'pause') game.resume(); else game.pause(); }
     if (b && ui.top) game.back();
     if (ui.top && (up || left)) ui.moveFocus(-1);

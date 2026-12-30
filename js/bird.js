@@ -346,22 +346,23 @@
     });
 
     /* ---- Animation ---- */
-    let beat = 0, clock = 0, blink = 3.5, dive = 0, lag = 0, shut = 0, squash = 0;
+    let beat = 0, clock = 0, blink = 3.5, dive = 0, still = 0, lag = 0, shut = 0, squash = 0;
     const flapTo = (phase, power) => {
-      const amp = look.flipper ? 0.4 + power * 0.6 : 0.42 + power * 0.62;
+      const amp = (1 - still * 0.94) * (look.flipper ? 0.4 + power * 0.6 : 0.42 + power * 0.62);
       for (const { arm, hand, side } of wings) {
-        const up = Math.sin(phase) * amp + 0.2 + dive * 0.5, fold = Math.sin(phase - 1.05) * (0.28 + power * 0.42) - 0.08 - dive * 0.35;
-        arm.rotation.set(-up * side, -dive * 0.55 * side, Math.cos(phase) * 0.2 * (0.4 + power)); // the leading edge twists into each stroke
-        hand.rotation.set(-fold * side, -(dive * 0.65 + Math.max(0, Math.cos(phase)) * 0.3) * side, 0);
+        const up = Math.sin(phase) * amp + 0.2 + dive * 0.5, fold = Math.sin(phase - 1.05) * (1 - still * 0.9) * (0.28 + power * 0.42) - 0.08 - dive * 0.35;
+        arm.rotation.set(-up * side, -dive * 0.55 * side, Math.cos(phase) * (1 - still) * 0.2 * (0.4 + power)); // the leading edge twists into each stroke
+        hand.rotation.set(-fold * side, -(dive * 0.65 + Math.max(0, Math.cos(phase)) * (1 - still) * 0.3) * side, 0);
       }
     };
     root.userData = {
       def, body,
       /* power is 1 straight after a flap and fades to 0; vy is the bird's climb speed */
-      animate(dt, power, vy = 0, dead = false) {
+      animate(dt, power, vy = 0, dead = false, move = '') {
         const ease = r => 1 - Math.exp(-r * dt);
-        clock += dt; beat += dt * (dead ? 0 : 9 + power * 24);
-        dive = lerp(dive, dead ? 0.9 : clamp((-vy - 3) / 9), ease(9)); lag = lerp(lag, clamp(vy / 12, -1, 1), ease(10));
+        clock += dt; beat += dt * (dead ? 0 : (9 + power * 24) * (def.flight.beat || 1));
+        still = lerp(still, dead || move === 'dive' ? 0 : move === 'glide' ? 1 : (def.flight.soar || 0) * (1 - power), ease(10)); // wings held out
+        dive = lerp(dive, dead ? 0.9 : move === 'dive' ? 1.25 : move === 'glide' ? 0 : clamp((-vy - 3) / 9) * (1 - still * 0.8), ease(9)); lag = lerp(lag, clamp(vy / 12, -1, 1), ease(10));
         flapTo(beat, dead ? 0 : power);
         squash = lerp(squash, power, ease(22)); body.scale.set(1 + squash * 0.02, 1 - squash * 0.03, 1 + squash * 0.015);
         tail.rotation.set(Math.sin(clock * 2.1) * 0.05, 0, -lag * 0.3 + Math.sin(beat) * 0.04); tail.scale.z = 1 + power * 0.45;

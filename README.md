@@ -1,6 +1,6 @@
-# Flappy Bird 3D
+# Feather & Rust
 
-A complete 3D take on Flappy Bird that runs in any modern browser. There is no build step and nothing to install.
+A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any modern browser. There is no build step and nothing to install.
 
 **Play:** open `index.html`, or serve the folder with any static host (GitHub Pages works as is).
 
@@ -9,13 +9,14 @@ A complete 3D take on Flappy Bird that runs in any modern browser. There is no b
 - **Four modes:** Classic, Adventure (power-ups, moving pipes), Expert, Zen
 - **Four worlds:** Meadow, Canyon, Snow peaks, Night city, plus Journey, which travels through them all
 - **Three cameras:** angled, side, and chase from behind the bird
-- **Nine birds** to unlock with coins, five power-ups, four medals, twelve trophies
+- **Nine birds** to unlock with coins, each with its own way of flying (see `flight` in `js/config.js`), five power-ups, four medals, twelve trophies
 - Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows, lens blur and glow
 - Natural sound for each world and a quiet piano, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
 
 | Action | Input |
 | --- | --- |
 | Flap | Tap, click, Space, W, Up, gamepad A |
+| Glide (owl), dive (falcon) | Hold the flap button |
 | Pause | P or Esc |
 | Camera / Restart / Sound | C / R / M |
 

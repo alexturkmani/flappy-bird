@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Flappy Bird 3D</title>
-<meta name="claude:search" content="A 3D arcade game in the style of Flappy Bird. Tap, click or press Space to flap a feathered bird through rusting steel pipes. Has four modes, four worlds, nine unlockable birds, coins, power-ups, trophies, three camera views and natural sound. Photographic look with path-traced landscapes, lens blur, dark translucent panels and condensed lettering.">
+<title>Feather &amp; Rust</title>
+<meta name="claude:search" content="Feather &amp; Rust, a one-button 3D arcade game. Tap, click or press Space to fly a lifelike bird through rusting steel pipes. Has four modes, four worlds, nine unlockable birds that each fly differently, coins, power-ups, trophies, three camera views and natural sound. Photographic look with path-traced landscapes, lens blur, dark translucent panels and condensed lettering.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f1411">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23212b24'/%3E%3Cpath d='M4 19c4 0 6-9 13-9 5 0 7 2 7.500 4l4 1.500-4.200 1.200C23 22 19 25 14 25 9 25 7 21 4 19z' fill='%23f7c426'/%3E%3Cpath d='M9 17c4 0 8 1 10 4-4 2-8 0-10-4z' fill='%23191611'/%3E%3Ccircle cx='21' cy='14' r='1.300' fill='%23191611'/%3E%3C/svg%3E">
@@ -20,7 +20,7 @@
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.500H4c0 3.5 1.5 5 3.5 5M17 5.500h3c0 3.5-1.5 5-3.5 5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v4M8.5 19.500h7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
 </svg>
 
-<canvas id="game" aria-label="Flappy Bird 3D game view"></canvas>
+<canvas id="game" aria-label="Feather &amp; Rust game view"></canvas>
 <div id="flash" aria-hidden="true"></div>
 
 <section id="hud" hidden>
@@ -39,7 +39,7 @@
   <div id="hud-count" aria-hidden="true"></div>
 </section>
 
-<section class="screen" id="boot"><div class="boot"><h1>Flappy Bird <span>3D</span></h1><p id="boot-text">Loading the landscape</p><div class="load"><i id="boot-bar"></i></div></div></section>
+<section class="screen" id="boot"><div class="boot"><h1>Feather <span>&amp; Rust</span></h1><p id="boot-text">Loading the landscape</p><div class="load"><i id="boot-bar"></i></div></div></section>
 
 <section class="screen" id="menu" hidden>
   <div class="menu-top">
@@ -47,7 +47,7 @@
     <button class="round sound" data-act="sound" aria-label="Sound on or off"><svg class="on"><use href="#i-sound"/></svg><svg class="off"><use href="#i-silent"/></svg></button>
   </div>
   <div class="menu-main">
-    <h1>Flappy Bird <span>3D</span></h1>
+    <h1>Feather <span>&amp; Rust</span></h1>
     <nav>
       <button class="pipe big" data-act="play" data-focus>Play</button>
       <button class="mode" data-open="modes"><span id="menu-mode"></span><small id="menu-best"></small><i>Change</i></button>
@@ -75,6 +75,7 @@
   <div class="panel">
     <header><h2>Birds</h2><span class="coins"><svg><use href="#i-coin"/></svg><b data-coins>0</b></span></header>
     <div class="scroll"><div id="bird-list" class="birds"></div></div>
+    <p id="bird-info" aria-live="polite"></p>
     <footer><button class="sand" data-act="back">Back</button><button class="pipe" id="bird-pick" data-focus>Select</button></footer>
   </div>
 </section>
@@ -109,9 +110,11 @@
     <h2>How to play</h2>
     <div class="scroll">
       <p>Tap to flap, let go to fall. Slip through each gap without touching a pipe or the ground. Pass dead centre to build a “perfect” streak that pays extra coins.</p>
+      <p>Each bird flies its own way. The owl glides and the falcon dives while you hold the button down. Look in Birds to see how each one handles.</p>
       <h3>Controls</h3>
       <dl class="keys">
         <div><dt>Flap</dt><dd>Tap, click, <kbd>Space</kbd> <kbd>W</kbd> <kbd>↑</kbd> or gamepad A</dd></div>
+        <div><dt>Glide, dive</dt><dd>Hold the same button, with the owl or the falcon</dd></div>
         <div><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
         <div><dt>Camera</dt><dd><kbd>C</kbd></dd></div>
         <div><dt>Restart</dt><dd><kbd>R</kbd></dd></div>

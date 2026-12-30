@@ -1,6 +1,6 @@
 /* Progress on this device. Anything missing or damaged falls back to a default. */
 {
-  const KEY = 'flappy3d.v1';
+  const KEY = 'flappy3d.v1'; // from the game's first name; kept so nobody loses progress
   const fresh = () => ({
     coins: 0, bird: 'sunny', owned: ['sunny'], mode: 'classic', world: 'journey', trophies: [],
     best: { classic: 0, adventure: 0, expert: 0, zen: 0 },
