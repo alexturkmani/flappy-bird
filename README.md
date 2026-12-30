@@ -11,6 +11,7 @@ A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any moder
 - **Three cameras:** angled, side, and chase from behind the bird
 - **Nine birds** to unlock with coins, each with its own way of flying (see `flight` in `js/config.js`), five power-ups, four medals, twelve trophies
 - Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows, lens blur and glow
+- A 16-bit console interface: solid windows, chunky buttons, pixel lettering and icons
 - Natural sound for each world and a quiet piano, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
 
 | Action | Input |
@@ -37,7 +38,7 @@ A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any moder
 | `js/storage.js` | Saved progress, with repair of damaged data |
 | `js/main.js` | Game flow and input |
 
-`vendor/three.global.min.js` is Three.js 0.180.0 (MIT) bundled as a plain script, so the game also runs from `file://`. Fonts are Barlow and Barlow Condensed (SIL OFL).
+`vendor/three.global.min.js` is Three.js 0.180.0 (MIT) bundled as a plain script, so the game also runs from `file://`. Fonts are Press Start 2P and Jersey 15 (SIL OFL, licences in `fonts/`).
 
 ### Pictures
 

@@ -100,6 +100,11 @@ const GROUPS = {
       const p = await open(w, h, SAVE({ settings: LOW }), errors); await state(p, 'menu');
       const check = async id => { await p.waitForTimeout(260); const bad = await p.evaluate(id => [...document.querySelectorAll(`#${id} button,#${id} h1,#${id} h2,#${id} .panel`)].filter(e => { if (!e.offsetParent || e.closest('.scroll')) return false; const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(e => id + ': ' + (e.textContent || '').trim().slice(0, 20)).concat([...document.querySelectorAll(`#${id} .scroll`)].filter(e => e.scrollWidth > e.clientWidth + 1).map(() => id + ' scrolls sideways')), id); assert.deepEqual(bad, [], `${w}x${h} ${bad}`); };
       await check('menu');
+      await p.evaluate(() => { F3.game.act('play'); F3.ui.ready(false); F3.ui.score(128); F3.ui.note('Perfect x3'); F3.ui.powers({ shield: 1, magnet: 5, slow: 3 }); });
+      const hit = await p.evaluate(() => { // nothing in flight may cover the score; compare the drawn digits, not the full-width box
+        const r = document.createRange(); r.selectNodeContents(document.getElementById('hud-score')); const a = r.getBoundingClientRect();
+        return [...document.querySelectorAll('#hud .bar>*,#hud-powers div,#hud-note span')].filter(e => { const b = e.getBoundingClientRect(); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }).map(e => e.textContent.trim() || e.className); });
+      assert.deepEqual(hit, [], `${w}x${h} covers the score`); await p.evaluate(() => { F3.ui.hud(false); F3.ui.show('menu'); });
       for (const s of ['modes', 'birds', 'trophies', 'settings', 'help', 'pause', 'over', 'erase']) { await p.evaluate(s => F3.ui.open(s), s); await check(s); await p.evaluate(() => F3.ui.back()); }
       await p.close();
     }

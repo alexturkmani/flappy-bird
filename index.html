@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <title>Feather &amp; Rust</title>
-<meta name="claude:search" content="Feather &amp; Rust, a one-button 3D arcade game. Tap, click or press Space to fly a lifelike bird through rusting steel pipes. Has four modes, four worlds, nine unlockable birds that each fly differently, coins, power-ups, trophies, three camera views and natural sound. Photographic look with path-traced landscapes, lens blur, dark translucent panels and condensed lettering.">
+<meta name="claude:search" content="Feather &amp; Rust, a one-button 3D arcade game. Tap, click or press Space to fly a lifelike bird through rusting steel pipes. Has four modes, four worlds, nine unlockable birds that each fly differently, coins, power-ups, trophies, three camera views and natural sound. Photographic look with path-traced landscapes, lens blur, and a 16-bit console interface with solid blue windows, bevelled buttons and pixel lettering.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1411">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23212b24'/%3E%3Cpath d='M4 19c4 0 6-9 13-9 5 0 7 2 7.500 4l4 1.500-4.200 1.200C23 22 19 25 14 25 9 25 7 21 4 19z' fill='%23f7c426'/%3E%3Cpath d='M9 17c4 0 8 1 10 4-4 2-8 0-10-4z' fill='%23191611'/%3E%3Ccircle cx='21' cy='14' r='1.300' fill='%23191611'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#1c2560">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 14 14' shape-rendering='crispEdges'%3E%3Cpath fill='%231c2560' d='M-1-1h14v14h-14z'/%3E%3Cpath fill='%235a3206' d='M5 1h4v1h-4zM3 2h2v1h-2zM9 2h1v1h-1zM2 3h1v1h-1zM10 3h1v1h-1zM0 4h3v1h-3zM10 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM4 7h1v1h-1zM9 7h2v1h-2zM2 8h2v1h-2zM9 8h1v1h-1zM3 9h1v1h-1zM8 9h1v1h-1zM4 10h4v1h-4z'/%3E%3Cpath fill='%23ffcb2e' d='M5 2h4v1h-4zM3 3h5v1h-5zM3 4h5v1h-5zM1 5h2v1h-2zM4 5h5v1h-5zM1 6h3v1h-3zM5 6h3v1h-3zM2 7h2v1h-2zM5 7h4v1h-4zM4 8h5v1h-5z'/%3E%3Cpath fill='%23ffffff' d='M8 3h1v1h-1zM8 4h2v1h-2z'/%3E%3Cpath fill='%230a0d24' d='M9 3h1v1h-1z'/%3E%3Cpath fill='%23f0642c' d='M9 5h3v1h-3zM8 6h3v1h-3z'/%3E%3Cpath fill='%23d98a12' d='M4 9h4v1h-4z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#e3a92b"/><circle cx="12" cy="12" r="7.600" fill="none" stroke="#8d5e0c" stroke-width="1.3"/><path d="M5.500 7.800A8.600 8.600 0 0 1 12 3.700" fill="none" stroke="#ffeeb3" stroke-width="1.600" stroke-linecap="round"/><path d="M12 8.300v7.400" stroke="#8d5e0c" stroke-width="2.200" stroke-linecap="round"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
-  <symbol id="i-silent" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-  <symbol id="i-camera" viewBox="0 0 24 24"><rect x="2.5" y="7" width="13" height="11" rx="2.5" fill="currentColor"/><path d="M16.5 11.500l5-3v8l-5-3z" fill="currentColor"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6"/></symbol>
-  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="currentColor"/><path d="M7 5.500H4c0 3.5 1.5 5 3.5 5M17 5.500h3c0 3.5-1.5 5-3.5 5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13v4M8.5 19.500h7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 12 12"><path fill="#5a3206" d="M3 0h6v1h-6zM2 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM0 3h1v1h-1zM5 3h2v1h-2zM11 3h1v1h-1zM0 4h1v1h-1zM5 4h2v1h-2zM11 4h1v1h-1zM0 5h1v1h-1zM5 5h2v1h-2zM11 5h1v1h-1zM0 6h1v1h-1zM5 6h2v1h-2zM11 6h1v1h-1zM0 7h1v1h-1zM5 7h2v1h-2zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h2v1h-2zM11 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM9 10h1v1h-1zM3 11h6v1h-6z"/><path fill="#ffcb2e" d="M3 1h6v1h-6zM2 2h1v1h-1zM4 2h6v1h-6zM1 3h1v1h-1zM3 3h2v1h-2zM7 3h4v1h-4zM1 4h4v1h-4zM7 4h4v1h-4zM1 5h4v1h-4zM7 5h4v1h-4zM1 6h4v1h-4zM7 6h4v1h-4zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h3v1h-3zM2 9h6v1h-6zM3 10h4v1h-4z"/><path fill="#ffffff" d="M3 2h1v1h-1zM2 3h1v1h-1z"/><path fill="#d98a12" d="M10 8h1v1h-1zM8 9h2v1h-2zM7 10h2v1h-2z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 12 12"><path fill="currentColor" d="M2 1h3v1h-3zM7 1h3v1h-3zM2 2h3v1h-3zM7 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM2 4h3v1h-3zM7 4h3v1h-3zM2 5h3v1h-3zM7 5h3v1h-3zM2 6h3v1h-3zM7 6h3v1h-3zM2 7h3v1h-3zM7 7h3v1h-3zM2 8h3v1h-3zM7 8h3v1h-3zM2 9h3v1h-3zM7 9h3v1h-3zM2 10h3v1h-3zM7 10h3v1h-3z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 12 12"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM10 1h1v1h-1zM2 2h3v1h-3zM7 2h1v1h-1zM11 2h1v1h-1zM0 3h5v1h-5zM8 3h1v1h-1zM11 3h1v1h-1zM0 4h5v1h-5zM8 4h1v1h-1zM11 4h1v1h-1zM0 5h5v1h-5zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h5v1h-5zM8 6h1v1h-1zM11 6h1v1h-1zM0 7h5v1h-5zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h5v1h-5zM8 8h1v1h-1zM11 8h1v1h-1zM2 9h3v1h-3zM7 9h1v1h-1zM11 9h1v1h-1zM3 10h2v1h-2zM10 10h1v1h-1zM4 11h1v1h-1z"/></symbol>
+  <symbol id="i-silent" viewBox="0 0 12 12"><path fill="currentColor" d="M4 0h1v1h-1zM3 1h2v1h-2zM2 2h3v1h-3zM0 3h5v1h-5zM6 3h1v1h-1zM10 3h1v1h-1zM0 4h5v1h-5zM6 4h2v1h-2zM9 4h2v1h-2zM0 5h5v1h-5zM7 5h3v1h-3zM0 6h5v1h-5zM7 6h3v1h-3zM0 7h5v1h-5zM6 7h2v1h-2zM9 7h2v1h-2zM0 8h5v1h-5zM6 8h1v1h-1zM10 8h1v1h-1zM2 9h3v1h-3zM3 10h2v1h-2zM4 11h1v1h-1z"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 12 12"><path fill="currentColor" d="M1 2h7v1h-7zM11 2h1v1h-1zM1 3h7v1h-7zM10 3h2v1h-2zM1 4h2v1h-2zM6 4h2v1h-2zM9 4h3v1h-3zM1 5h2v1h-2zM6 5h6v1h-6zM1 6h2v1h-2zM6 6h6v1h-6zM1 7h2v1h-2zM6 7h2v1h-2zM9 7h3v1h-3zM1 8h7v1h-7zM10 8h2v1h-2zM1 9h7v1h-7zM11 9h1v1h-1z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 12 12"><path fill="currentColor" d="M3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h4v1h-4zM1 9h10v1h-10zM1 10h10v1h-10z"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 12 12"><path fill="currentColor" d="M2 0h8v1h-8zM0 1h12v1h-12zM0 2h1v1h-1zM2 2h8v1h-8zM11 2h1v1h-1zM0 3h1v1h-1zM2 3h8v1h-8zM11 3h1v1h-1zM1 4h10v1h-10zM2 5h8v1h-8zM3 6h6v1h-6zM4 7h4v1h-4zM5 8h2v1h-2zM5 9h2v1h-2zM3 10h6v1h-6zM2 11h8v1h-8z"/></symbol>
 </svg>
 
 <canvas id="game" aria-label="Feather &amp; Rust game view"></canvas>
@@ -113,7 +113,7 @@
       <p>Each bird flies its own way. The owl glides and the falcon dives while you hold the button down. Look in Birds to see how each one handles.</p>
       <h3>Controls</h3>
       <dl class="keys">
-        <div><dt>Flap</dt><dd>Tap, click, <kbd>Space</kbd> <kbd>W</kbd> <kbd>↑</kbd> or gamepad A</dd></div>
+        <div><dt>Flap</dt><dd>Tap, click, <kbd>Space</kbd> <kbd>W</kbd> <kbd>Up</kbd> or gamepad A</dd></div>
         <div><dt>Glide, dive</dt><dd>Hold the same button, with the owl or the falcon</dd></div>
         <div><dt>Pause</dt><dd><kbd>P</kbd> or <kbd>Esc</kbd></dd></div>
         <div><dt>Camera</dt><dd><kbd>C</kbd></dd></div>
