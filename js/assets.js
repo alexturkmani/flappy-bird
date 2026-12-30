@@ -19,6 +19,9 @@
     for (let y = 0; y < rows; y += H) { const h = Math.min(H, rows - y); x.drawImage(img, 0, from + y, w, h, 0, 0, w, h); each(x.getImageData(0, 0, w, h).data, y, h); await pause(); }
   };
 
+  /* For anything with a cut-out edge: smooths the edge, but never makes the canvas itself see-through there. */
+  F3.CUT = { alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+
   F3.assets = {
     put(name, uri) { inbox[name] = uri; },
 

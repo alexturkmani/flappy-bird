@@ -135,7 +135,7 @@
       const place = `attribute vec4 aAt, aLook; uniform float uScroll, uTime, uWind, uTiles, uChase;
         vec3 spot(){ return vec3(mod(aAt.x - uScroll, ${SPAN}.0) - ${BACK}.0, 0.0, aAt.y); }`;
       const trees = new T.Mesh(g, new T.ShaderMaterial({
-        uniforms: tu, alphaToCoverage: true, side: T.DoubleSide,
+        uniforms: tu, ...F3.CUT, side: T.DoubleSide,
         vertexShader: place + `varying vec2 vUv; varying vec3 vAt; varying float vTone;
           void main(){ vec3 b = spot(); vec2 c = normalize(cameraPosition.xz - b.xz); float s = aAt.z;
             vec3 p = b + vec3(c.y, 0.0, -c.x) * position.x * s; p.y += (position.y - 0.012) * s;
@@ -173,7 +173,7 @@
         tone.set([Math.random(), rand(0.78, 1.16), Math.random()], i * 3);
       }
       const gu = this.vu = { ...this.u, uMap: { value: this.blank }, uTiles: { value: 3 }, uChase: { value: 0 }, uGrow: { value: new T.Vector2(1, 1) }, uPatchy: { value: 0 } };
-      const m = new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage: true });
+      const m = new T.MeshLambertMaterial({ side: T.DoubleSide, alphaTest: 0.4, ...F3.CUT });
       m.defines = { USE_UV: '' };
       m.onBeforeCompile = s => {
         Object.assign(s.uniforms, gu);

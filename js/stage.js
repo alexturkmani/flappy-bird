@@ -54,7 +54,7 @@
       /* Loose feathers, flakes of paint, and soft points for dust and sparks. */
       const card = new T.PlaneGeometry(1, 1, 2, 4), p = card.attributes.position, uv = card.attributes.uv;
       for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x * 0.42, y, -0.35 * y * y - 0.35 * x * x); uv.setXY(i, 0.225 + x * 0.4, 0.03 + (y + 0.5) * 0.96); } card.computeVertexNormals();
-      const fm = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide, alphaTest: 0.4, alphaToCoverage: true }); fm.defines = { USE_UV: '' };
+      const fm = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide, alphaTest: 0.4, ...F3.CUT }); fm.defines = { USE_UV: '' };
       fm.onBeforeCompile = s => { s.uniforms.uF = { value: F3.maps.feather }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uF;').replace('#include <map_fragment>', 'vec3 b = texture2D(uF, vUv).rgb; diffuseColor.rgb *= b.r * 1.2; diffuseColor.a = b.g;'); };
       const pool = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n), c = new T.Color('#fff'); m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setColorAt(i, c); m.count = 0; this.scene.add(m); return m; };
       this.fluff = pool(card, fm, N); this.chips = pool(new T.IcosahedronGeometry(1, 0).scale(1, 0.35, 0.8), new T.MeshStandardMaterial({ roughness: 0.6 }), N);
