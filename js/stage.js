@@ -4,7 +4,7 @@
   const lerp = (a, b, k) => a + (b - a) * k, ease = (rate, dt) => 1 - Math.exp(-rate * dt), rand = (a, b) => a + Math.random() * (b - a);
   /* Pipe paint, frost on ledges, and what drifts through the air: [colour, fall speed, size, how many, opacity]. */
   const DRESS = {
-    meadow: { paint: '#33691f', frost: 0, air: ['#fff6d8', 0.12, 0.05, 150, 0.55] },
+    meadow: { paint: '#c4521a', frost: 0, air: ['#fff6d8', 0.12, 0.05, 150, 0.55] },
     canyon: { paint: '#246b67', frost: 0, air: ['#ffd9ae', 0.2, 0.05, 170, 0.5] },
     snow: { paint: '#98221a', frost: 1, air: ['#ffffff', 1.5, 0.1, 620, 0.95] },
     city: { paint: '#34709f', frost: 0, air: ['#ffc98a', -0.12, 0.04, 90, 0.4] },
