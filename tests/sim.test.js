@@ -38,9 +38,9 @@ for (const b of BIRDS) test(`${b.id}: can fly every mode for 60 pipes, using tap
   assert.deepEqual(short, []);
 });
 test('every bird handles differently', () => {
-  const path = b => { const s = new Sim('zen', seeded(1), b.flight), y = []; for (let i = 0; i < 100; i++) { if (i === 0 || i === 24) s.flap(); s.held = i >= 24; s.step(1 / 120); y.push(s.y); } return y; };
+  const path = b => { const s = new Sim('zen', seeded(1), b.flight), y = []; for (let i = 0; i < 140; i++) { if (i === 0 || i === 24) s.flap(); s.held = i >= 24; s.step(1 / 120); y.push(s.y); } return y; };
   const all = BIRDS.map(path);
-  for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.max(...all[i].map((y, k) => Math.abs(y - all[j][k]))) > 0.12, `${BIRDS[i].id} flies like ${BIRDS[j].id}`);
+  for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.max(...all[i].map((y, k) => Math.abs(y - all[j][k]))) > 0.2, `${BIRDS[i].id} flies like ${BIRDS[j].id}`);
 });
 test('holding makes the owl glide and the falcon dive, and nobody else', () => {
   const after = (id, held) => { const s = new Sim('zen', seeded(1), BIRDS.find(b => b.id === id).flight); s.y = 9; s.flap(); s.held = held; for (let i = 0; i < 80; i++) s.step(1 / 120); return s; };
