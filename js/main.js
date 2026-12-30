@@ -7,27 +7,33 @@
   let last = 0, bank = 0, wait = 0, count = 0, frozen = 0, frames = 0, frameTime = 0, awake = 0, lost = false, dirty = 0;
 
   /* Auto quality: a ladder of [level, share of the picture]. The first rung is chosen behind the loading screen by timing real frames. */
-  const LADDER = [['high', 1], ['high', 0.7], ['mid', 1], ['mid', 0.65], ['low', 1], ['low', 0.6]], SMOOTH = 54;
-  const auto = { rung: matchMedia('(pointer:coarse)').matches ? 2 : 0, n: 0, time: 0, slow: 0, skip: 0, before: 0, tries: 0, done: false };
+  const LADDER = [['high', 1], ['high', 0.7], ['mid', 1], ['mid', 0.65], ['low', 1], ['low', 0.6], ['bare', 1], ['bare', 0.6]], SMOOTH = 54;
+  const auto = { rung: matchMedia('(pointer:coarse)').matches ? 2 : 0, n: 0, time: 0, slow: 0, skip: 0, before: 0, tries: 0, done: false, good: 0, limit: -1, trial: false };
   const climb = rung => { auto.rung = rung; auto.n = auto.time = auto.slow = 0; auto.skip = 1; stage.setQuality(...LADDER[rung]); };
   const measure = async () => {
     const stop = performance.now() + 3500;
     while (auto.rung < LADDER.length - 1 && performance.now() < stop) {
       let ms = Infinity; stage.timeFrame(sim); // the first frame also compiles and uploads
-      for (let i = 0; i < 4 && ms > 11; i++) { await new Promise(r => setTimeout(r, 0)); ms = Math.min(ms, stage.timeFrame(sim)); if (ms > 60) break; }
+      for (let i = 0; i < 5 && ms > 11; i++) { await new Promise(r => setTimeout(r, 0)); ms = Math.min(ms, stage.timeFrame(sim)); if (ms > 250) break; } // a phone needs a few frames to reach full speed
       if (ms <= 11) break;
-      climb(Math.min(LADDER.length - 1, auto.rung + (ms > 45 ? 4 : ms > 22 ? 2 : 1)));
+      climb(Math.min(LADDER.length - 1, auto.rung + (ms > 60 ? 3 : ms > 24 ? 2 : 1)));
     }
   };
-  /* Later, one rung down whenever it stops being smooth. If that does not help, the limit is elsewhere (a 30 Hz power saver, say): go back up. */
+  /* On the menu, one rung up after a few smooth seconds. A rung that turns out too slow is not tried again. */
+  /* One rung down whenever it stops being smooth. If that does not help, the limit is elsewhere (a 30 Hz power saver, say): go back up. */
   const watch = real => {
     if (auto.done || real > 0.3) return;
     auto.n++; auto.time += real; if (auto.time < 0.5) return;
     const fps = auto.n / auto.time; auto.n = auto.time = 0;
     if (auto.skip) { auto.skip--; return; }
     if (auto.before && fps > auto.before * 1.08) auto.before = auto.tries = 0;
-    if (fps >= SMOOTH) { auto.slow = 0; return; }
-    if (++auto.slow < 2) return;
+    if (fps >= SMOOTH) {
+      auto.slow = 0; if (fps > 57 && state === 'menu') auto.good++; if (auto.good > 5) auto.trial = false;
+      if (auto.good > 5 && auto.rung - 1 > auto.limit) { auto.good = auto.tries = auto.before = 0; auto.trial = true; climb(auto.rung - 1); }
+      return;
+    }
+    auto.good = 0; if (++auto.slow < 2) return;
+    if (auto.trial) { auto.trial = false; auto.limit = auto.rung; climb(auto.rung + 1); return; }
     if (auto.tries === 2) { auto.done = true; climb(auto.from); return; }
     const next = auto.rung + 1; if (next === LADDER.length) { auto.done = true; return; }
     if (state === 'play' && LADDER[next][0] !== LADDER[auto.rung][0]) return; // a new level takes a moment to prepare, so not in mid-flight
@@ -140,7 +146,7 @@
       const a = save.settings; wake();
       audio.volume('music', a.music); audio.volume('sfx', a.sfx); audio.muted = a.muted; ui.muted(a.muted);
       stage.shakeOn = a.shake; ui.showFps(a.fps);
-      if (a.quality !== game.quality) { game.quality = a.quality; if (a.quality === 'auto') { auto.done = false; auto.tries = auto.before = 0; climb(auto.rung); } else stage.setQuality(a.quality); }
+      if (a.quality !== game.quality) { game.quality = a.quality; if (a.quality === 'auto') { auto.done = auto.trial = false; auto.tries = auto.before = auto.good = 0; auto.limit = -1; climb(auto.rung); } else stage.setQuality(a.quality); }
       if (state !== 'menu' && state !== 'boot' && ui.top !== 'birds') stage.setView(a.camera, fromMenu && state === 'pause');
     },
   };
@@ -268,7 +274,7 @@
   const boot = async () => {
     save = store.load(); document.body.classList.toggle('app', location.hostname === 'appassets.androidplatform.net');
     const says = document.getElementById('boot-text'), bar = document.getElementById('boot-bar'), breathe = () => new Promise(r => setTimeout(r, 0)), first = worldNow();
-    try { stage = new F3.Stage(document.getElementById('game'), save.settings.quality); }
+    try { stage = new F3.Stage(document.getElementById('game')); }
     catch (e) { console.warn(e); ui.error('3D is switched off', 'This game needs WebGL. Turn on hardware acceleration in your browser settings, or try another browser.'); return; }
     const files = ['steel', 'steel_n', 'feather', 'coin_n', ...F3.worldFiles(first)]; let got = 0;
     const tick = () => { bar.style.transform = `scaleX(${++got / (files.length + F3.BIRDS.length)})`; };

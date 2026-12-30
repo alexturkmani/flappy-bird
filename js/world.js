@@ -32,13 +32,13 @@
     constructor(scene, gl) {
       this.scene = scene; this.gl = gl; this.packs = {}; this.coming = {}; this.id = null; this.scroll = 0;
       const blank = new T.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, T.RGBAFormat); blank.needsUpdate = true; this.blank = blank;
-      this.u = { uPano: { value: blank }, uScroll: { value: 0 }, uTime: { value: 0 }, uVeil: { value: 0 }, uVeilColour: { value: new T.Color() }, uWind: { value: 1 }, uAmb: { value: new T.Color() } };
+      this.u = { uPano: { value: blank }, uScroll: { value: 0 }, uTime: { value: 0 }, uVeil: { value: 0 }, uVeilColour: { value: new T.Color() }, uWind: { value: 1 }, uCloud: { value: 0 }, uFine: { value: 1 }, uLine: { value: blank }, uSkyFit: { value: new T.Vector3(0, 1, 1) }, uAmb: { value: new T.Color() } };
       this.pmrem = new T.PMREMGenerator(gl);
       this.sun = new T.DirectionalLight('#fff', 1); this.sun.target.position.set(9, 2, 0); this.sun.castShadow = true;
       Object.assign(this.sun.shadow.camera, { left: -30, right: 30, top: 24, bottom: -20, near: 1, far: 110 });
       this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.05; this.sun.shadow.radius = 2.2;
       scene.add(this.sun, this.sun.target);
-      this.buildSky(); this.buildGround(); this.buildTrees(); this.buildGrass(); this.buildCity();
+      this.buildSky(); this.buildGround(); this.buildTrees(); this.buildGrass(); this.buildCity(); this.buildFront(); this.buildFlock();
     }
 
     /* ---- Loading ---- */
@@ -65,8 +65,17 @@
       this.dome = new T.Mesh(new T.SphereGeometry(500, 48, 32), new T.ShaderMaterial({
         side: T.BackSide, depthWrite: false, depthTest: false, uniforms: this.u,
         vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: G.hdr + G.pano + G.veil + `varying vec3 d;
-          void main(){ gl_FragColor = vec4(mix(panoAt(d), uVeilColour, smoothstep(0.0, 1.0, uVeil) * mix(1.0, 0.55, smoothstep(0.1, 0.6, normalize(d).y))), 1.0);
+        fragmentShader: G.hdr + G.pano + G.noise + G.veil + `varying vec3 d; uniform sampler2D uLine; uniform vec3 uSkyFit; uniform float uTime, uFine;
+          vec3 heavens(){ // the land stays put while the clouds above it drift by
+            vec3 e = normalize(d); float az = degrees(atan(e.z, e.x)), u = az > 60.0 ? (300.0 - az) / 240.0 : (az + 180.0) / 240.0, v = (degrees(asin(clamp(e.y, -1.0, 1.0))) + 6.0) / 56.0;
+            float over = smoothstep(0.012, 0.075, v - texture2D(uLine, vec2(u, 0.5)).r * 1.02); vec3 c = over < 1.0 ? hdr(textureLod(uPano, vec2(u, clamp(v, 0.002, 0.998)), 0.0).rgb) : vec3(0.0); if (over <= 0.0) return c;
+            float s = mod(u * uSkyFit.y + uTime * 0.0011, 2.0); s = 1.0 - abs(s - 1.0); // turns back at either end, so there is never a seam
+            vec2 at = vec2(s * 4.3, uSkyFit.x + v * uSkyFit.y), n = at * 26.0; if (uFine < 0.5) return mix(c, hdr(textureLod(uPano, vec2(s, clamp(at.y, 0.002, 0.998)), 0.0).rgb), over);
+            // the photograph is soft this close, so fray the clouds with finer wisps
+            float w1 = noise(n) - 0.5, w2 = noise(n * 2.3 + 7.0) - 0.5, w3 = noise(n * 5.1 + 3.0) - 0.5, w4 = noise(n * 11.0) - 0.5; vec2 fray = vec2(w1 + w2 * 0.8 + w3 * 0.6 + w4 * 0.35, w2 - w1 * 0.8 + w4 * 0.5 - w3 * 0.6) * vec2(0.0016, 0.0062);
+            vec3 k = hdr(textureLod(uPano, vec2(s + fray.x, clamp(at.y + fray.y, 0.002, 0.998)), 0.0).rgb); float cloud = smoothstep(0.55, 0.85, k.r / max(k.b, 0.001)); k *= 1.0 + (w2 * 0.35 + w3 * 0.4 + w4 * 0.35) * 0.42 * cloud;
+            return mix(c, k, over); }
+          void main(){ gl_FragColor = vec4(mix(heavens(), uVeilColour, smoothstep(0.0, 1.0, uVeil) * mix(1.0, 0.55, smoothstep(0.1, 0.6, normalize(d).y))), 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -82,7 +91,7 @@
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           varying vec3 vAt; uniform sampler2D uA, uAn, uB, uBn; uniform vec2 uTile, uRough; uniform float uPath, uScroll, uCity; uniform vec3 uTint; float gMix, gWet;
-          ${G.hdr}${G.pano}${G.noise}${G.veil}
+          ${G.hdr}${G.pano}${G.noise}${G.shade}${G.veil}
           vec2 turn(vec2 p){ return vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8); }`)
           .replace('#include <map_fragment>', `
             vec2 at = vec2(vAt.x + uScroll, -vAt.z);
@@ -100,7 +109,7 @@
               a *= 1.0 - 0.45 * smoothstep(0.25, 0.0, uPath - abs(vAt.z)) * step(abs(vAt.z), uPath);
               gWet = smoothstep(0.42, 0.66, noise(at * vec2(0.16, 0.34) + 3.0) * 0.65 + noise(at * 0.9) * 0.35) * gMix; b *= mix(0.8, 0.45, gWet);
             }
-            diffuseColor.rgb = mix(a, b, gMix) * uTint;`)
+            diffuseColor.rgb = mix(a, b, gMix) * uTint * shade(at);`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(uRough.x, uRough.y, gMix), 0.06, gWet);')
           .replace('#include <normal_fragment_maps>', `
             vec3 na = texture2D(uAn, ua).xyz * 2.0 - 1.0, nb = texture2D(uBn, ub).xyz * 2.0 - 1.0, nt = mix(na, nb, gMix);
@@ -136,12 +145,12 @@
         vec3 spot(){ return vec3(mod(aAt.x - uScroll, ${SPAN}.0) - ${BACK}.0, 0.0, aAt.y); }`;
       const trees = new T.Mesh(g, new T.ShaderMaterial({
         uniforms: tu, ...F3.CUT, side: T.DoubleSide,
-        vertexShader: place + `varying vec2 vUv; varying vec3 vAt; varying float vTone;
+        vertexShader: place.replace(', uTime', '') + G.noise + G.shade + `varying vec2 vUv; varying vec3 vAt; varying float vTone;
           void main(){ vec3 b = spot(); vec2 c = normalize(cameraPosition.xz - b.xz); float s = aAt.z;
             vec3 p = b + vec3(c.y, 0.0, -c.x) * position.x * s; p.y += (position.y - 0.012) * s;
             p.x += (sin(uTime * 1.1 + aAt.x) * 0.5 + sin(uTime * 2.3 + aAt.x * 1.7) * 0.25) * uWind * 0.013 * s * position.y * position.y;
             if (aAt.y > 0.0 && uChase < 0.5) p.y = -900.0;
-            vUv = vec2((aLook.x + (aLook.y > 0.5 ? 1.0 - uv.x : uv.x)) / uTiles, uv.y); vAt = p; vTone = aLook.z;
+            vUv = vec2((aLook.x + (aLook.y > 0.5 ? 1.0 - uv.x : uv.x)) / uTiles, uv.y); vAt = p; vTone = aLook.z * mix(1.0, shade(vec2(b.x + uScroll, -b.z)), 0.8);
             gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
         fragmentShader: G.hdr + G.pano + G.veil + `uniform sampler2D uMap; uniform float uShade; varying vec2 vUv; varying vec3 vAt; varying float vTone;
           void main(){ vec4 t = texture2D(uMap, vUv); float a = clamp((t.a - 0.42) / max(fwidth(t.a), 0.04) + 0.5, 0.0, 1.0); if (a < 0.02) discard;
@@ -178,7 +187,7 @@
       m.onBeforeCompile = s => {
         Object.assign(s.uniforms, gu);
         s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-            attribute vec4 aAt; attribute vec3 aTone; uniform float uScroll, uTime, uWind, uTiles, uChase; uniform vec2 uGrow; varying vec2 vPic; varying vec3 vAt, vTone; uniform float uPatchy; ${G.noise}`)
+            attribute vec4 aAt; attribute vec3 aTone; uniform float uScroll, uTime, uWind, uTiles, uChase; uniform vec2 uGrow; varying vec2 vPic; varying vec3 vAt, vTone; uniform float uPatchy; ${G.noise}${G.shade.replace(', uTime', '')}`)
           .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
           .replace('#include <begin_vertex>', `
             vec3 b = vec3(mod(aAt.x - uScroll, 132.0) - 48.0, 0.0, aAt.y); vec2 c = normalize(cameraPosition.xz - b.xz); float k = aAt.w * 0.6;
@@ -188,7 +197,7 @@
             vec3 transformed = b + vec3(r.x, 0.0, r.y) * position.x * s; transformed.y = (position.y - 0.10) * s;
             float gust = sin(uTime * 1.7 + b.x * 0.35 + uScroll * 0.35 + b.z * 0.2) * 0.6 + sin(uTime * 4.1 + aAt.x * 3.0) * 0.25 + 0.35;
             transformed.xz += vec2(gust, gust * 0.3) * uWind * 0.16 * position.y * position.y * s;
-            float pick = floor(fract(aAt.x * 7.31) * (uTiles + 1.2)); pick = pick > uTiles - 0.5 ? 0.0 : pick; vPic = vec2((pick + (aAt.w > 0.0 ? uv.x : 1.0 - uv.x)) / uTiles, uv.y); vAt = transformed; vTone = vec3(aTone.y, uv.y, aTone.x);`);
+            float pick = floor(fract(aAt.x * 7.31) * (uTiles + 1.2)); pick = pick > uTiles - 0.5 ? 0.0 : pick; vPic = vec2((pick + (aAt.w > 0.0 ? uv.x : 1.0 - uv.x)) / uTiles, uv.y); vAt = transformed; vTone = vec3(aTone.y * shade(vec2(w.x, -w.y)), uv.y, aTone.x);`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
             uniform sampler2D uMap; uniform vec3 uAmb; varying vec2 vPic; varying vec3 vAt, vTone; ${G.hdr}${G.veil}`)
           .replace('#include <map_fragment>', `vec4 t = texture2D(uMap, vPic); diffuseColor = vec4(pow(t.rgb, vec3(2.2)) * vTone.x * mix(0.66, 1.08, smoothstep(0.0, 0.35, vTone.y)) * mix(vec3(1.0), vec3(1.10, 1.0, 0.72), vTone.z * 0.5), t.a);`)
@@ -242,10 +251,57 @@
       }
     }
 
+    /* Tall plants right in front of the lens, too close to be sharp. They rush past, which gives the flight its speed. */
+    buildFront() {
+      const N = 12, card = new T.PlaneGeometry(1, 1, 1, 3); card.translate(0, 0.5, 0);
+      const g = this.instanced(card, N, { aAt: 4 }), a = g.attributes.aAt.array;
+      for (let i = 0; i < N; i++) a.set([(i + rand(0, 0.8)) * 44 / N, rand(5.5, 9), rand(0.75, 1.3), Math.random()], i * 4);
+      const fu = this.fu = { ...this.u, uMap: { value: this.blank }, uTiles: { value: 3 }, uTan: { value: 0.34 }, uLight: { value: new T.Color() } };
+      this.front = new T.Mesh(g, new T.ShaderMaterial({
+        uniforms: fu, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: T.DoubleSide,
+        vertexShader: `attribute vec4 aAt; uniform float uScroll, uTime, uWind, uTiles, uTan; varying vec3 vPic;
+          void main(){ float q = aAt.y, tall = q * uTan * 0.62 * aAt.z; vec3 p = vec3(mod(aAt.x - uScroll, 44.0) - 22.0, -q * uTan, -q); // hung on the lower edge of the picture
+            p.x += position.x * tall * 1.5 + (sin(uTime * 1.9 + aAt.w * 9.0) * 0.6 + sin(uTime * 4.3 + aAt.w * 20.0) * 0.2) * uWind * 0.10 * position.y * tall; p.y += (position.y - 0.25) * tall;
+            vPic = vec3(floor(aAt.w * uTiles) + uv.x, uv.y, uTiles); gl_Position = projectionMatrix * vec4(p, 1.0); }`,
+        fragmentShader: G.hdr + G.veil + `uniform sampler2D uMap; uniform vec3 uLight; varying vec3 vPic;
+          void main(){ vec4 t = vec4(0.0); float left = floor(vPic.x);
+            for (int i = 0; i < 5; i++) { float r = sqrt(float(i) / 4.0) * 0.04, a = float(i) * 2.4; vec2 u = vec2(clamp(vPic.x - left + cos(a) * r, 0.01, 0.99) + left, clamp(vPic.y + sin(a) * r, 0.01, 0.99)); vec4 s = texture2D(uMap, vec2(u.x / vPic.z, u.y), 2.5); t += vec4(pow(s.rgb, vec3(2.2)) * s.a, s.a); }
+            t /= 5.0; float a = smoothstep(0.0, 0.85, t.a) * smoothstep(0.0, 0.1, 1.0 - vPic.y); if (a < 0.004) discard;
+            vec3 c = t.rgb / max(t.a, 0.01) * uLight * mix(0.55, 1.0, vPic.y); gl_FragColor = vec4(mix(c, uVeilColour, uVeil) * a, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      this.front.frustumCulled = false; this.front.renderOrder = 6; this.scene.add(this.front);
+    }
+
+    /* A loose flock crossing the sky far away. */
+    buildFlock() {
+      const N = 13, wing = new T.BufferGeometry(); wing.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, -0.4, 0, 0, 0.34, 1, 0, 0.2, 0, 0, -0.4, 0, 0, 0.34, -1, 0, 0.2]), 3));
+      const g = this.instanced(wing, N, { aAt: 4 }), a = g.attributes.aAt.array;
+      for (let i = 0; i < N; i++) { const k = Math.ceil(i / 2) * (i % 2 ? 1 : -1); a.set([Math.abs(k) * 2.5 + rand(-0.6, 0.6), k * 0.55 + rand(-0.5, 0.5), k * 1.9, Math.random()], i * 4); }
+      this.flock = new T.Mesh(g, new T.ShaderMaterial({
+        uniforms: this.u, side: T.DoubleSide,
+        vertexShader: `attribute vec4 aAt; uniform float uTime, uScroll; varying float vD;
+          void main(){ float t = uTime + aAt.w * 5.0, beat = sin(t * 8.5) * smoothstep(-0.5, 0.4, sin(t * 0.7)), s = 1.6;
+            vec3 p = vec3(position.z, abs(position.x) * beat * 0.75 - beat * 0.12 - position.z * 0.55, position.x * (1.0 - 0.25 * abs(beat))) * s; p.xz = vec2(p.x * 0.62 + p.z * 0.78, p.z * 0.62 - p.x * 0.78); // turned a little towards us, so the wings show
+            p += vec3(68.0 - mod(uTime * 2.6 + uScroll * 0.12, 190.0) + aAt.x + sin(t * 0.5) * 0.5, 23.0 + aAt.y + sin(uTime * 0.23) * 2.5 + sin(t * 0.9) * 0.3, -78.0 + aAt.z);
+            vD = distance(p, cameraPosition); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+        fragmentShader: G.veil + `varying float vD; void main(){ gl_FragColor = vec4(veil(vec3(0.05, 0.05, 0.06), vD), 1.0);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      }));
+      this.flock.frustumCulled = false; this.scene.add(this.flock);
+    }
+
     /* ---- Swapping worlds ---- */
     use(id) {
       const p = this.packs[id], L = LANDS[id], sky = p.sky; this.id = id; this.land = L;
-      this.u.uPano.value = p.pano; this.u.uWind.value = L.wind;
+      this.u.uPano.value = p.pano; this.u.uWind.value = L.wind; this.u.uCloud.value = id === 'city' ? 0 : id === 'snow' ? 0.3 : 0.5;
+      const line = F3.SKYLINE[id], top = Math.max(...line) / 250 + 0.02, low = Math.min(...line) / 250, fit = (1 - top) / (1 - low); this.u.uSkyFit.value.set(1 - fit, fit, 0); // the drifting part is cut from above the highest peak
+      p.line ??= Object.assign(new T.DataTexture(new Uint8Array(line.flatMap(v => [Math.round(v * 1.02), 0, 0, 255])), line.length, 1, T.RGBAFormat), { magFilter: T.LinearFilter, minFilter: T.LinearFilter, needsUpdate: true }); this.u.uLine.value = p.line;
+      this.fu.uMap.value = p.grass || this.blank; this.fu.uTiles.value = L.grass[2]; this.fu.uLight.value.setRGB(...sky.white).multiplyScalar(0.85); this.flock.visible = id !== 'city';
       const gu = this.gu; gu.uA.value = p.ground; gu.uAn.value = p.groundN; gu.uB.value = p.path; gu.uBn.value = p.pathN; gu.uTile.value.set(L.tile, L.pathTile); gu.uPath.value = L.path; gu.uRough.value.set(...L.rough); gu.uCity.value = id === 'city' ? 1 : 0; gu.uTint.value.set(...L.tint);
       this.scene.environment = p.env; this.scene.environmentIntensity = L.env;
       const d = new T.Vector3(...L.sun).normalize(); this.sun.position.copy(d).multiplyScalar(52).add(this.sun.target.position);
@@ -271,7 +327,8 @@
       this.treeGeo.instanceCount = this.shadeGeo.instanceCount = n; a.needsUpdate = k.needsUpdate = true;
     }
 
-    setDetail(grass, shadows) {
+    setDetail(grass, shadows, fine) {
+      this.u.uFine.value = fine ? 1 : 0;
       this.grassAmount = grass; this.grassGeo.instanceCount = Math.round(this.grassMax * grass); this.grass.visible = grass > 0 && !!this.packs[this.id]?.grass;
       this.sun.castShadow = shadows > 0; if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; } if (shadows) this.sun.shadow.mapSize.set(shadows, shadows);
     }
@@ -282,6 +339,6 @@
       for (const u of [this.tu, this.vu, this.wu]) u.uChase.value = chase ? 1 : 0;
       if (this.city.visible) for (const o of this.lamps) { const s = this.scroll; o.position.x = ((o.userData.k + 0.5) * 24 - s % 168 + 168) % 168 - 48; o.visible = chase || !o.userData.near; }
     }
-    follow(cam) { this.dome.position.copy(cam.position); }
+    follow(cam, side) { this.dome.position.copy(cam.position); this.front.visible = side && this.sun.castShadow && this.id !== 'city' && !!this.packs[this.id]?.grass; this.fu.uTan.value = Math.tan(cam.fov * Math.PI / 360); }
   };
 }

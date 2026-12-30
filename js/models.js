@@ -56,7 +56,7 @@
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec3 mid = modelMatrix[3].xyz; vPos = uv + vec2((mid.x + uScroll) * 0.137, (mid.x + uScroll) * 0.211 - (position.y > 0.0 ? 0.0 : 0.37)); vSkin = aSkin; vAt = (modelMatrix * vec4(position, 1.0)).xyz; vSide = vec3(-sin(uv.x * 6.28318), 0.0, cos(uv.x * 6.28318));`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec2 vPos, vSkin; varying vec3 vAt, vSide; uniform sampler2D uSteel, uSteelN; uniform vec3 uPaint, uLip; uniform float uFrost; ${G()}`)
+          varying vec2 vPos, vSkin; varying vec3 vAt, vSide; uniform sampler2D uSteel, uSteelN; uniform vec3 uPaint, uLip; uniform float uFrost; ${G()}${F3.GLSL.shade} uniform float uScroll;`)
         .replace('#include <map_fragment>', `vec3 st = texture2D(uSteel, vPos).rgb; float wear = st.r, bare = 1.0 - min(vSkin.y, 1.0), stone = step(1.5, vSkin.y);
           vec3 rust = mix(vec3(0.040, 0.017, 0.010), vec3(0.17, 0.066, 0.026), clamp(st.b * 1.5 - 0.55 + noise(vPos * 90.0) * 0.5, 0.0, 1.0));
           float grime = noise(vPos * vec2(9.0, 1.6)) * 0.6 + noise(vPos * vec2(31.0, 4.0)) * 0.4; vec3 paint = mix(uPaint * (0.3 + 0.85 * st.b), vec3(0.075, 0.07, 0.055), smoothstep(0.42, 0.95, grime) * 0.6);
@@ -68,7 +68,7 @@
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(st.g, 0.85, max(mud * 0.6, max(ice, stone))) + 0.02, 0.1, 1.0);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = bare * 0.55;')
         .replace('#include <normal_fragment_maps>', 'if (vSkin.y > 0.5 && vSkin.y < 1.5) { vec3 k = texture2D(uSteelN, vPos).xyz * 2.0 - 1.0; vec3 side = normalize((viewMatrix * vec4(vSide, 0.0)).xyz), up = normalize(cross(side, normal)); up *= sign((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).y * up.y + 1e-5); normal = normalize(normal + (side * k.x + up * k.y) * 0.9); }')
-        .replace('#include <opaque_fragment>', 'outgoingLight *= mix(0.12, 1.0, smoothstep(0.0, 0.55, vSkin.x));\n#include <opaque_fragment>');
+        .replace('#include <opaque_fragment>', 'outgoingLight *= mix(1.0, shade(vec2(vAt.x + uScroll, -vAt.z)), 0.7) * mix(0.12, 1.0, smoothstep(0.0, 0.55, vSkin.x));\n#include <opaque_fragment>');
     };
     return m;
   };

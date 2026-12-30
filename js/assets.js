@@ -80,6 +80,9 @@
     noise: `float hash(vec2 p){ p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }\n`,
+    /* Shadows of clouds sliding over the land: 1 in the sun, less underneath. */
+    shade: `uniform float uCloud, uTime;
+      float shade(vec2 p){ p = p * 0.034 + uTime * vec2(-0.075, 0.022); return 1.0 - uCloud * smoothstep(0.46, 0.66, noise(p) * 0.72 + noise(p * 2.7 + 5.0) * 0.28); }\n`,
     /* A bank of mist that rolls in between worlds. It thickens with distance, so the pipes stay clear. */
     veil: `uniform float uVeil; uniform vec3 uVeilColour;
       vec3 veil(vec3 c, float d){ return mix(c, uVeilColour, smoothstep(0.0, 1.0, uVeil * 1.05) * smoothstep(3.0, 30.0, d)); }\n`,

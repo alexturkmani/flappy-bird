@@ -1,6 +1,6 @@
 /* Draws the world. Reads the simulation, never changes it. */
 {
-  const T = THREE, UP = new T.Vector3(0, 1, 0);
+  const T = THREE;
   const lerp = (a, b, k) => a + (b - a) * k, ease = (rate, dt) => 1 - Math.exp(-rate * dt), rand = (a, b) => a + Math.random() * (b - a);
   /* Pipe paint, frost on ledges, and what drifts through the air: [colour, fall speed, size, how many, opacity]. */
   const DRESS = {
@@ -9,18 +9,19 @@
     snow: { paint: '#98221a', frost: 1, air: ['#ffffff', 1.5, 0.1, 620, 0.95] },
     city: { paint: '#34709f', frost: 0, air: ['#ffc98a', -0.12, 0.04, 90, 0.4] },
   };
-  /* pixels: most to draw per frame. detail: share of the grass. */
+  /* pixels: most to draw per frame. screen: most to sharpen them up to. taps: smoothness of the lens blur. fine: full lens effects. detail: share of the grass. */
   const LEVELS = {
-    high: { ratio: 2, pixels: 3.7e6, samples: 4, dof: true, post: true, shadow: 2048, detail: 1 },
-    mid: { ratio: 1.5, pixels: 1.9e6, samples: 4, dof: false, post: true, shadow: 1024, detail: 0.55 },
-    low: { ratio: 1, pixels: 1.0e6, samples: 0, dof: false, post: false, shadow: 0, detail: 0.4 },
+    high: { ratio: 2, pixels: 3.7e6, screen: 4.6e6, samples: 4, taps: 30, fine: true, shadow: 2048, detail: 1 },
+    mid: { ratio: 2, pixels: 2.0e6, screen: 3.6e6, samples: 4, taps: 16, fine: true, shadow: 1024, detail: 0.55 },
+    low: { ratio: 1.5, pixels: 1.0e6, screen: 1.7e6, samples: 4, taps: 0, fine: false, shadow: 1024, detail: 0.45 },
+    bare: { ratio: 1, pixels: 0.8e6, screen: 1.1e6, samples: 0, taps: 0, fine: false, shadow: 0, detail: 0.35 }, // only Auto goes here, on phones that cannot keep up
   };
   F3.QUALITY = Object.keys(LEVELS);
 
   F3.Stage = class {
-    constructor(canvas, first) {
+    constructor(canvas) {
       this.canvas = canvas;
-      this.gl = new T.WebGLRenderer({ canvas, antialias: first === 'low', powerPreference: 'high-performance' });
+      this.gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
       this.gl.toneMapping = T.CustomToneMapping;
       this.gl.shadowMap.enabled = true; this.gl.shadowMap.type = T.PCFSoftShadowMap;
       this.scene = new T.Scene();
@@ -40,7 +41,7 @@
     }
 
     buildPipes() {
-      this.paint = { uPaint: { value: new T.Color() }, uLip: { value: new T.Color() }, uFrost: { value: 0 }, uScroll: this.world.u.uScroll };
+      this.paint = { uPaint: { value: new T.Color() }, uLip: { value: new T.Color() }, uFrost: { value: 0 }, uScroll: this.world.u.uScroll, uTime: this.world.u.uTime, uCloud: this.world.u.uCloud };
       this.pipeMat = F3.pipeMaterial(this.paint); this.pipeGeo = { 1: F3.pipeGeometry(1), '-1': F3.pipeGeometry(-1), foot: F3.footGeometry() };
     }
     newPipe() {
@@ -101,16 +102,15 @@
     wear(id) {
       const d = DRESS[id]; this.theme = id; this.wanted ??= id; this.world.use(id);
       this.paint.uPaint.value.set(d.paint); this.paint.uFrost.value = d.frost;
-      const u = this.motes.material.uniforms, [c, fall, size, n, dim] = d.air, L = F3.LIGHT[id].white, k = (L[0] + L[1] + L[2]) / 3 * 0.62; u.uColour.value.set(c).multiplyScalar(k); u.uFall.value = fall; u.uSize.value = size; u.uDim.value = dim; this.motes.geometry.setDrawRange(0, this.quality === 'low' ? n >> 1 : n);
-      this.dustLight = k;
+      const u = this.motes.material.uniforms, [c, fall, size, n, dim] = d.air, L = F3.LIGHT[id].white, k = (L[0] + L[1] + L[2]) / 3 * 0.62; u.uColour.value.set(c).multiplyScalar(k); u.uFall.value = fall; u.uSize.value = size; u.uDim.value = dim; this.motes.geometry.setDrawRange(0, this.level?.fine ? n : n >> 1);
+      this.dustLight = k; this.lens.grade(id, F3.LIGHT[id]);
     }
 
-    /* share: how much of the level's picture to draw, by area. The browser scales it up; menus stay sharp. */
+    /* share: how much of the level's picture to draw, by area. The lens scales it up and sharpens it. */
     setQuality(level, share = 1) {
       this.share = share; if (level === this.quality) { this.resize(true); return; }
       const q = LEVELS[level]; this.quality = level; this.level = q;
-      this.world.setDetail(q.detail, q.shadow); if (this.theme) this.wear(this.theme);
-      if (!q.post) this.lens.free();
+      this.world.setDetail(q.detail, q.shadow, q.fine); if (this.theme) this.wear(this.theme);
       this.resize(true);
       if (this.theme) { this.gl.setRenderTarget(this.lens.main); this.gl.compile(this.scene, this.cam); this.gl.setRenderTarget(null); } // no hitch later, when the city or a power-up first appears
     }
@@ -118,11 +118,11 @@
     restore() { this.lens.free(); this.world.pmrem = new T.PMREMGenerator(this.gl); this.world.restore(); const q = this.quality; this.quality = null; this.setQuality(q, this.share); }
 
     resize(force) {
-      const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = this.level, r = Math.min(devicePixelRatio || 1, q.ratio, Math.sqrt(q.pixels / (w * h))) * Math.sqrt(this.share);
-      if (!force && w === this.w && h === this.h && r === this.r) return false;
-      Object.assign(this, { w, h, r });
-      this.gl.setPixelRatio(r); this.gl.setSize(w, h, false); this.cam.aspect = w / h;
-      if (q.post) this.lens.size(this.canvas.width, this.canvas.height, q.samples);
+      const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = this.level, own = devicePixelRatio || 1, full = Math.min(own, 3, Math.sqrt(q.screen / (w * h))), r = Math.min(full, q.ratio, Math.sqrt(q.pixels / (w * h))) * Math.sqrt(this.share);
+      if (!force && w === this.w && h === this.h && r === this.r && full === this.full) return false;
+      Object.assign(this, { w, h, r, full });
+      this.gl.setPixelRatio(full); this.gl.setSize(w, h, false); this.cam.aspect = w / h;
+      this.lens.size(Math.round(w * r), Math.round(h * r), q);
       return true;
     }
 
@@ -170,6 +170,7 @@
       this.time += dt;
       const d = lerp(sim.prevDist, sim.dist, alpha), y = lerp(sim.prevY, sim.y, alpha);
       const dx = this.lastDist == null ? 0 : d - this.lastDist; this.lastDist = d;
+      this.speed = dt > 0 ? lerp(this.speed || 0, Math.max(0, dx) / dt, ease(6, dt)) : 0;
       this.changeWorld(dt); this.world.update(dt, dx, this.view === 'chase');
       this.syncPipes(dt, sim, d); this.syncItems(sim, d);
       this.poseBird(dt, sim, y, moving); this.moveBits(dt, dx); this.poseCamera(dt);
@@ -238,7 +239,7 @@
       b.scale.setScalar(this.birdSize * 1.32); // drawn larger than its hit circle, so grazes forgive
       b.visible = !(sim.safe > 0 && sim.alive && Math.floor(this.time * 14) % 2);
       this.blob.position.x = b.position.x; this.blob.position.z = b.position.z;
-      this.blob.scale.setScalar(this.birdSize * (1.25 - Math.min(0.75, y * 0.055))); this.blob.material.opacity = (0.7 - Math.min(0.5, y * 0.06)) * (this.quality === 'low' ? 1 : 0.6);
+      this.blob.scale.setScalar(this.birdSize * (1.25 - Math.min(0.75, y * 0.055))); this.blob.material.opacity = (0.7 - Math.min(0.5, y * 0.06)) * 0.6;
       this.bubble.visible = sim.alive && !!sim.fx.shield; this.bubble.position.copy(b.position); this.bubble.scale.setScalar(this.birdSize * (1 + Math.sin(this.time * 5) * 0.04));
       this.halo.visible = sim.alive && sim.fx.magnet > 0; this.halo.position.copy(b.position); this.halo.scale.setScalar(1.5 - (this.time * 1.4 % 1) * 0.9); this.halo.quaternion.copy(this.cam.quaternion);
     }
@@ -281,6 +282,9 @@
         const tan = Math.tan(fov * Math.PI / 360), H = Math.max(15.6, 10.4 / a), D = H / (2 * tan), W = H * a, cine = this.view === 'cine';
         l.set(Math.min(W * 0.22, 8), Math.max(5.9, 6.5 - (H - 15.6) * 0.08), 0);
         p.set(cine ? -0.42 : 0, cine ? -0.1 : -0.06, 1).normalize().multiplyScalar(D).add(l); p.y = Math.max(1.4, p.y);
+        if (this.shakeOn) { // rise and dip a little with the bird, and breathe like a camera held by hand
+          const t = this.time, up = (y - 6.6) * 0.05; l.y += up; p.y += up * 2.6; p.x += (Math.sin(t * 0.43) * 0.9 + Math.sin(t * 1.13 + 1) * 0.25) * D * 0.016; p.y += Math.sin(t * 0.61 + 2) * D * 0.006;
+        }
       }
       return { p, l, fov, sx, sy };
     }
@@ -293,14 +297,15 @@
       this.shakeAmp *= Math.exp(-7 * dt);
       const s = this.shakeAmp, t = this.time * 45;
       c.position.set(this.pos.x + Math.sin(t) * s, this.pos.y + Math.sin(t * 1.3 + 1) * s, this.pos.z);
-      c.up.copy(UP); c.lookAt(this.look);
+      const still = !this.shakeOn; c.up.set(still ? 0 : (Math.sin(this.time * 0.37) * 0.6 + Math.sin(this.time * 0.83 + 2) * 0.4) * (this.view === 'chase' ? 0.012 : 0.005) + s * Math.sin(t * 0.7) * 0.06, 1, 0); c.lookAt(this.look);
       c.setViewOffset(this.w, this.h, this.shift.x * this.w, this.shift.y * this.h, this.w, this.h);
-      this.world.follow(c);
+      this.world.follow(c, this.view === 'cine' || this.view === 'side');
       const near = this.view === 'menu' || this.view === 'shop'; // a long lens for portraits, a sharp one for flying
-      this.lens.focus = near ? this.pos.distanceTo(this.bird.position) : this.view === 'chase' ? 14 : Math.abs(this.pos.z); this.lens.deep = this.view === 'chase' ? 13 : 1.2; this.lens.blur = near ? 0.85 : this.view === 'chase' ? 0.08 : 0.13;
+      this.lens.focus = near ? this.pos.distanceTo(this.bird.position) : this.view === 'chase' ? 14 : Math.abs(this.pos.z); this.lens.deep = near ? 1.2 : this.view === 'chase' ? 15 : 3.5; this.lens.blur = near ? 0.85 : this.view === 'chase' ? 0.2 : 0.3;
+      this.lens.rush = lerp(this.lens.rush, this.view === 'chase' && this.shakeOn ? Math.min(1, this.speed / 7) : 0, ease(4, dt)); this.lens.aim(c, this.world.sun);
     }
 
-    render() { this.level.post ? this.lens.render(this.scene, this.cam, this.time, this.level.dof) : (this.gl.setRenderTarget(null), this.gl.render(this.scene, this.cam)); }
+    render() { this.lens.render(this.scene, this.cam, this.time); }
 
     /* Studio portraits for the bird menu, drawn once with the real models. Calls back after each so the page stays alive. */
     async portraits(each, size = 176) {

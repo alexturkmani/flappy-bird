@@ -10,8 +10,10 @@ A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any moder
 - **Four worlds:** Meadow, Canyon, Snow peaks, Night city, plus Journey, which travels through them all
 - **Three cameras:** angled, side, and chase from behind the bird
 - **Nine birds** to unlock with coins, each with its own way of flying (see `flight` in `js/config.js`), five power-ups, four medals, twelve trophies
-- Auto quality that times your device while loading, keeps adjusting, and rests the scene behind open windows
-- Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows, lens blur and glow
+- Auto quality that times your device while loading, keeps adjusting both ways, and rests the scene behind open windows
+- Photographic rendering: path-traced landscapes, feathered birds, physically based steel and gold, real shadows
+- A film-like lens: focus blur, sunbeams, haze, glow, a colour grade for each world, and sharpening to the full resolution of the screen
+- A moving world: drifting clouds and their shadows, wind, passing birds, plants brushing past the lens, and a hand-held camera
 - A 16-bit console interface: solid windows, chunky buttons, pixel lettering and icons
 - Natural sound for each world, a quiet piano, and console bleeps for menus, coins and scores, all synthesised; saved progress, pause with countdown, settings, keyboard, touch and gamepad
 
@@ -32,7 +34,7 @@ A one-button 3D flying game: lifelike birds, rusting pipes. It runs in any moder
 | `js/world.js` | Panorama, ground, grass, trees, city; swapping one world for another |
 | `js/bird.js` | The nine birds: species, plumage laid feather by feather, animation |
 | `js/models.js` | Pipes, coins and power-ups |
-| `js/post.js` | The camera: lens blur, glow, tone curve, film grain |
+| `js/post.js` | The camera: lens blur, sunbeams, haze, glow, colour grade, film grain, sharpening |
 | `js/stage.js` | Puts it together: cameras, particles, quality levels |
 | `js/ui.js` | Menus and HUD |
 | `js/audio.js` | Ambience, music and sound synthesis |
@@ -47,13 +49,14 @@ Everything in `assets/` was made for this game: modelled in code and path-traced
 
 ### Graphics levels
 
-`Auto` times a few frames while loading to choose a starting point, then steps down in small amounts if play drops below about 54 frames a second.
+`Auto` times a few frames while loading to choose a starting point, steps down in small amounts if play drops below about 54 frames a second, and steps back up on the menu when there is room to spare. Whatever size the scene is drawn at, the lens scales it up and sharpens it to the screen.
 
 | Level | What it draws |
 | --- | --- |
 | High | Everything, up to 3.7 million pixels, 2048 px shadows |
-| Medium | No lens blur, less grass, 1024 px shadows |
-| Low | No camera effects or shadows, sparse grass |
+| Medium | Up to 2 million pixels, lighter lens blur, less grass, 1024 px shadows |
+| Low | Up to 1 million pixels, no lens blur, sparse grass |
+| Bare | Only reached by Auto on very slow devices: no shadows or glow |
 
 ## Android app
 

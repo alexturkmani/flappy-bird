@@ -66,6 +66,6 @@ No ads. No purchases. No account. No internet needed. The game collects no data.
 | Government, financial, health | None of these |
 | Target age | Your choice. 13 and over is the simplest. Including children under 13 brings in Google's Families policy |
 
-## Release notes for version 1.0.1
+## Release notes for version 1.1.0
 
 First release. Nine birds, four worlds, four modes.

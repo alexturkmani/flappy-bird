@@ -45,8 +45,8 @@ const GROUPS = {
   },
   async quality() { // each tier draws a frame that is neither black nor white
     const p = await open(320, 200); await state(p, 'menu');
-    for (const q of ['high', 'mid', 'low']) {
-      const mean = await p.evaluate(q => { const g = F3.game, s = g.stage; F3.store.data.settings.quality = q; g.applySettings(); s.update(0.016, g.sim, 1, false); s.render(); const gl = s.gl.getContext(), a = new Uint8Array(4 * 64); let t = 0; for (let i = 0; i < 64; i++) { gl.readPixels(Math.floor((i % 8 + 0.5) / 8 * s.canvas.width), Math.floor((Math.floor(i / 8) + 0.5) / 8 * s.canvas.height), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); t += a[0] + a[1] + a[2]; } return t / 192; }, q);
+    for (const q of ['high', 'mid', 'low', 'bare']) {
+      const mean = await p.evaluate(q => { const g = F3.game, s = g.stage; s.setQuality(q); s.update(0.016, g.sim, 1, false); s.render(); const gl = s.gl.getContext(), a = new Uint8Array(4 * 64); let t = 0; for (let i = 0; i < 64; i++) { gl.readPixels(Math.floor((i % 8 + 0.5) / 8 * s.canvas.width), Math.floor((Math.floor(i / 8) + 0.5) / 8 * s.canvas.height), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); t += a[0] + a[1] + a[2]; } return t / 192; }, q);
       assert.ok(mean > 30 && mean < 230, `${q} draws brightness ${mean}`);
     }
     return p;
@@ -69,6 +69,13 @@ const GROUPS = {
     const capped = await settle('() => 33.3'); assert.deepEqual(capped.last, capped.first, 'a 30 Hz screen should keep its sharpness');
     const fast = await settle('() => 8'); assert.deepEqual(fast.last, fast.first);
     const weak = await settle('(q, s) => ({ high: 34, mid: 22, low: 14 })[q] * (0.3 + 0.7 * s)'); assert.ok(weak.ms < 18.5, `still slow: ${JSON.stringify(weak)}`);
+    /* A phone that was busy while loading starts low, and must find its way back up on the menu. */
+    const back = await p.evaluate(async () => {
+      const real = window.requestAnimationFrame, g = F3.game, a = F3.store.data.settings; let next; window.requestAnimationFrame = c => { next = c; return 0; };
+      await new Promise(r => real(() => real(r))); a.quality = 'high'; g.applySettings(); a.quality = 'auto'; g.applySettings(); const start = [g.stage.quality, g.stage.share]; let now = performance.now() + 1000;
+      for (let i = 0; i < 9000; i++) { now += 8; next(now); } window.requestAnimationFrame = real; real(next); return { start, last: [g.stage.quality, g.stage.share] };
+    });
+    assert.notEqual(back.start[0], 'high'); assert.deepEqual(back.last, ['high', 1], 'Auto never climbed back');
     return p;
   },
   async flow() {
@@ -119,7 +126,7 @@ const GROUPS = {
   async layouts() {
     const errors = [];
     for (const [w, h] of [[360, 640], [844, 390], [568, 320], [720, 900], [1920, 1080]]) {
-      const p = await open(w, h, SAVE({ settings: LOW }), errors); await state(p, 'menu');
+      const p = await open(w, h, SAVE({ settings: LOW }), errors); await state(p, 'menu'); await p.evaluate(() => { F3.game.stage.render = () => {}; }); // only the page is checked here
       const check = async id => { await p.waitForTimeout(260); const bad = await p.evaluate(id => [...document.querySelectorAll(`#${id} button,#${id} h1,#${id} h2,#${id} .panel`)].filter(e => { if (!e.offsetParent || e.closest('.scroll')) return false; const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; }).map(e => id + ': ' + (e.textContent || '').trim().slice(0, 20)).concat([...document.querySelectorAll(`#${id} .scroll`)].filter(e => e.scrollWidth > e.clientWidth + 1).map(() => id + ' scrolls sideways')), id); assert.deepEqual(bad, [], `${w}x${h} ${bad}`); };
       await check('menu');
       await p.evaluate(() => { F3.game.act('play'); F3.ui.ready(false); F3.ui.score(128); F3.ui.note('Perfect x3'); F3.ui.powers({ shield: 1, magnet: 5, slow: 3 }); });
